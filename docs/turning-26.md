@@ -6,7 +6,7 @@ The journal lives at `/26` in the existing React Router portfolio. It has its ow
 
 Run `npm run dev` and open the local server's `/26` path. The page is in `app/routes/turning-26.tsx`; its stylesheet is `app/turning-26.css`.
 
-The notebook intentionally starts empty. There are no sample essays presented as Haseeb's writing, and no new publishing backend has been added. Once the first thoughts are ready, replace the blank-page section with the supplied content. Individual post routes can be added under `/26` when needed.
+Journal entries live in `app/data/turning-26.ts` and appear in full on `/26`. The first entry, “On turning twenty-six,” is dated 20 October 2026 and lightly edited from Haseeb's own words. His unfinished final sentence is omitted pending the continuation. Add future supplied entries to the same collection; no new publishing backend has been added. Individual post routes can be added under `/26` when needed.
 
 Twelve decorative SVG leaves drift on desktop, with fewer leaves on narrow screens. The footer can pause and resume them. The animation also pauses in hidden tabs and follows the visitor's reduced-motion preference.
 

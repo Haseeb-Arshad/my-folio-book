@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
+import { turning26Entries } from "../data/turning-26";
 import styles from "../turning-26.css?url";
 
 export function links() {
@@ -133,16 +134,20 @@ export default function Turning26() {
           <section className="t26-notebook" id="notebook" aria-labelledby="t26-notebook-title" tabIndex={-1}>
             <div className="t26-section-heading">
               <h2 id="t26-notebook-title">The notebook</h2>
-              <span>Just beginning</span>
+              <span>{turning26Entries.length === 1 ? "The first entry" : `${turning26Entries.length} entries`}</span>
             </div>
-            <div className="t26-blank-page">
-              <span className="t26-page-number" aria-hidden="true">01</span>
-              <div>
-                <h3>A blank page, for now.</h3>
-                <p>The first thought will find its way here soon.</p>
-              </div>
-              <svg className="t26-pencil" viewBox="0 0 56 56" fill="none" aria-hidden="true"><path d="M12 44L15 31L37 9C39 7 43 9 46 12C49 15 49 18 47 20L25 42L12 44Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" /><path d="M15 31C19 31 25 37 25 42M34 12L44 23M12 44L17 39M20 33L39 15" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" /></svg>
-            </div>
+            {turning26Entries.map((entry, index) => (
+              <article className="t26-entry" key={entry.slug} aria-labelledby={entry.slug}>
+                <div className="t26-entry-meta">
+                  <span>Entry {String(index + 1).padStart(2, "0")}</span>
+                  <time dateTime={entry.date}>{entry.dateLabel}</time>
+                </div>
+                <h3 id={entry.slug}>{entry.title}</h3>
+                <div className="t26-entry-body">
+                  {entry.paragraphs.map((paragraph, paragraphIndex) => <p key={paragraphIndex}>{paragraph}</p>)}
+                </div>
+              </article>
+            ))}
             <p className="t26-notebook-caption">An open notebook. More to come.</p>
           </section>
         </main>
