@@ -31,6 +31,7 @@ export const links: Route.LinksFunction = () => [
 export function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const isOwner = location.pathname.startsWith("/admin");
+  const isTurning26 = /^\/26\/?$/.test(location.pathname);
   return (
     <html lang="en">
       <head>
@@ -45,7 +46,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* Last child of body so it blends against the whole page: a filter or
             an `isolation` on an ancestor would trap the blend in that
             subtree. */}
-        {!isOwner && <Cursor />}
+        {!isOwner && !isTurning26 && <Cursor />}
         <Analytics />
         <ScrollRestoration />
         <Scripts />
@@ -58,8 +59,9 @@ export default function App() {
   const location = useLocation();
   const isHome = location.pathname === "/";
   const isPlayground = location.pathname === "/playground";
+  const isTurning26 = /^\/26\/?$/.test(location.pathname);
 
-  if (isPlayground || location.pathname.startsWith("/admin")) {
+  if (isPlayground || isTurning26 || location.pathname.startsWith("/admin")) {
     return <Outlet />;
   }
 
