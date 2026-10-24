@@ -38,8 +38,8 @@ one unambiguous `creator_account_id` are grouped as `Unattributed history`.
 
        npx wrangler deploy
 
-5. Set the portfolio server variable AI_USAGE_STATS_URL to the deployed
-   Worker URL plus /stats.
+5. The `/stats` endpoint remains available for direct snapshot reads. The
+   portfolio no longer requests or displays it.
 
 The current deployed endpoints are:
 
@@ -48,7 +48,7 @@ The current deployed endpoints are:
 
 Cloudflare KV is used for the one small public snapshot because it is globally
 replicated and low-latency. The `/stats` response is served with `no-store` so
-the homepage can show the most recently published summary.
+clients receive the most recently published summary.
 
 ## Local publisher
 

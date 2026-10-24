@@ -4,23 +4,20 @@ import type { Route } from "./+types/home";
 import { Nav, BlurIn } from "../components/header";
 import AgentBox, { generalAgent } from "../components/agent-box";
 import { getBlogs, projectLinksFrom } from "../data/content.server";
-import AiUsage from "../components/ai-usage";
-import { getAiUsageSnapshot } from "../data/ai-usage.server";
 import { managedContent } from "../editor/public.server";
 import { seedState } from "../editor/seed";
 
 export async function loader() {
-  const [favorites, projectLinks, aiUsage, profiles] = await Promise.all([
+  const [favorites, projectLinks, profiles] = await Promise.all([
     getBlogs(),
     projectLinksFrom(),
-    getAiUsageSnapshot(),
     managedContent("profile"),
   ]);
   const profile =
     profiles === null
       ? seedState().entries.find((e) => e.draft.kind === "profile")?.draft
       : profiles[0];
-  return { favorites, projectLinks, aiUsage, profile };
+  return { favorites, projectLinks, profile };
 }
 
 export function meta({}: Route.MetaArgs) {
@@ -193,8 +190,7 @@ function SelectedBlogs({
 }
 
 export default function Home() {
-  const { favorites, projectLinks, aiUsage, profile } =
-    useLoaderData<typeof loader>();
+  const { favorites, projectLinks, profile } = useLoaderData<typeof loader>();
 
   return (
     <>
@@ -250,9 +246,6 @@ export default function Home() {
         <AgentBox config={generalAgent} projectLinks={projectLinks} />
       </BlurIn>
 
-      <BlurIn delay={700}>
-        <AiUsage snapshot={aiUsage} />
-      </BlurIn>
     </>
   );
 }
