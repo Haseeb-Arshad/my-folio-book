@@ -7,6 +7,7 @@ export default [
   route("admin/preview/:id", "routes/admin-preview.tsx"),
   route("writing/:slug", "routes/writing-post.tsx"),
   route("work", "routes/work.tsx"),
+  route("work/lead-truth-engine", "routes/case-study-lead-truth-engine.ts"),
   route("work/:slug", "routes/case-study.tsx"),
   route("reading", "routes/reading.tsx"),
   route("blog", "routes/blog.tsx"), // redirects to /reading

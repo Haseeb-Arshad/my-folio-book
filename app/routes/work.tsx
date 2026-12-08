@@ -78,6 +78,7 @@ function ProjectLink({
     return (
       <Link
         to={href}
+        reloadDocument={href.startsWith("/work/")}
         onClick={(e) => e.stopPropagation()}
         className={className}
       >
@@ -141,7 +142,7 @@ function ProjectTitle({ p }: { p: Project }) {
       <div className="flex items-center gap-2 min-w-0">
         <h3 className="text-gray-900 font-semibold group-hover:underline underline-offset-2 truncate">
           {isInternal(primary) ? (
-            <Link to={primary} className={overlay}>
+            <Link to={primary} reloadDocument={primary.startsWith("/work/")} className={overlay}>
               {p.name}
             </Link>
           ) : (
@@ -368,6 +369,7 @@ export default function Work() {
                     <Link
                       key={study.slug}
                       to={`/work/${study.slug}`}
+                      reloadDocument
                       className="group/cs inline-flex items-center gap-1.5 text-sm text-gray-700 hover:text-gray-900 transition-colors w-fit"
                     >
                       <span className="underline underline-offset-2 decoration-gray-300 group-hover/cs:decoration-gray-900 transition-colors">
