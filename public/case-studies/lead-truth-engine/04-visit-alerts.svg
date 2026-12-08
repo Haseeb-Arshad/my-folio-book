@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-labelledby="t4 d4" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif">
+  <title id="t4">Four page loads become two visit alerts</title>
+  <desc id="d4">An illustrative lead with no real data. On the left, four page loads arrive from one LinkedIn tracked link: a landing, a prefetch three milliseconds later, a back-navigation seventy-seven seconds later, and a fresh landing the next day. The first three are one visit. On the right, the sales channel receives two alerts, a first visit and a second visit, and the second states the previous visit, the history, and how late the alert itself was. Below, three email-link clicks from a mail scanner inside five seconds produce one alert.</desc>
+
+  <defs>
+    <marker id="arw4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="560" fill="#ffffff"/>
+
+  <text x="40" y="30" font-size="10.5" font-weight="600" fill="#94a3b8" letter-spacing="0.16em">WHAT ARRIVED FOR ONE LEAD</text>
+  <text x="572" y="30" font-size="10.5" font-weight="600" fill="#94a3b8" letter-spacing="0.16em">WHAT THE SALES CHANNEL GOT</text>
+
+  <!-- timeline spine -->
+  <path d="M62 56 L62 330" stroke="#e2e8f0" stroke-width="2"/>
+
+  <!-- visit 1 bracket -->
+  <path d="M40 58 L34 58 L34 226 L40 226" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="22" y="142" font-size="10" font-weight="600" fill="#94a3b8" letter-spacing="0.12em" text-anchor="middle" transform="rotate(-90 22 142)">VISIT 1</text>
+
+  <!-- load 1: announced -->
+  <circle cx="62" cy="80" r="6" fill="#0f172a"/>
+  <rect x="84" y="56" width="400" height="48" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="100" y="76" font-size="12.5" font-weight="600" fill="#0f172a">Lands from a LinkedIn tracked link</text>
+  <text x="100" y="94" font-size="11" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">Day 1, 10:02:14.000</text>
+
+  <!-- load 2: prefetch, kept but silent -->
+  <circle cx="62" cy="140" r="5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <rect x="84" y="116" width="400" height="48" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+  <text x="100" y="136" font-size="12.5" font-weight="600" fill="#334155">Same link again: a prefetch</text>
+  <text x="100" y="154" font-size="11" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">+3 ms</text>
+  <text x="470" y="146" font-size="10.5" fill="#94a3b8" text-anchor="end">recorded, not announced</text>
+
+  <!-- load 3: back navigation, kept but silent -->
+  <circle cx="62" cy="200" r="5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <rect x="84" y="176" width="400" height="48" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+  <text x="100" y="196" font-size="12.5" font-weight="600" fill="#334155">Back button returns to the page</text>
+  <text x="100" y="214" font-size="11" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">+77 s</text>
+  <text x="470" y="206" font-size="10.5" fill="#94a3b8" text-anchor="end">recorded, not announced</text>
+
+  <!-- visit 2 bracket -->
+  <path d="M40 270 L34 270 L34 318 L40 318" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="22" y="294" font-size="10" font-weight="600" fill="#94a3b8" letter-spacing="0.12em" text-anchor="middle" transform="rotate(-90 22 294)">VISIT 2</text>
+
+  <!-- load 4: new visit, announced -->
+  <circle cx="62" cy="294" r="6" fill="#0f172a"/>
+  <rect x="84" y="270" width="400" height="48" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="100" y="290" font-size="12.5" font-weight="600" fill="#0f172a">Lands again from the same link</text>
+  <text x="100" y="308" font-size="11" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">Day 2, 15:40:09</text>
+
+  <!-- arrows to alerts -->
+  <path d="M484 80 L564 80" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arw4)"/>
+  <path d="M484 294 L564 294" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arw4)"/>
+
+  <!-- alert 1 -->
+  <rect x="572" y="50" width="348" height="96" rx="11" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="590" y="74" font-size="11" font-weight="700" fill="#0f172a" letter-spacing="0.06em">WEBSITE VISITOR · 1st VISIT</text>
+  <text x="590" y="98" font-size="11.5" fill="#334155">Visited: Day 1 at 10:02 UTC</text>
+  <text x="590" y="118" font-size="11.5" fill="#334155">History: first recorded visit from this lead</text>
+  <text x="590" y="136" font-size="10.5" fill="#94a3b8">plus who they are and where they work</text>
+
+  <!-- alert 2 -->
+  <rect x="572" y="236" width="348" height="134" rx="11" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="590" y="260" font-size="11" font-weight="700" fill="#0f172a" letter-spacing="0.06em">WEBSITE VISITOR · 2nd VISIT</text>
+  <text x="590" y="284" font-size="11.5" fill="#334155">Visited: Day 2 at 15:40 UTC</text>
+  <text x="590" y="304" font-size="11.5" fill="#334155">Previous visit: 1d 5h earlier</text>
+  <text x="590" y="324" font-size="11.5" fill="#334155">History: 2 visits, 4 page loads</text>
+  <rect x="584" y="334" width="234" height="24" rx="6" fill="#0f172a"/>
+  <text x="594" y="350" font-size="11.5" font-weight="600" fill="#ffffff">Alert delay: sent 6m after the visit</text>
+
+  <!-- divider -->
+  <path d="M40 412 L920 412" stroke="#e2e8f0"/>
+
+  <!-- scanner burst -->
+  <text x="40" y="444" font-size="10.5" font-weight="600" fill="#94a3b8" letter-spacing="0.16em">AN EMAIL LINK, OPENED BY A MAIL SCANNER</text>
+
+  <rect x="40" y="462" width="104" height="44" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="92" y="482" font-size="12" font-weight="600" fill="#0f172a" text-anchor="middle">Click</text>
+  <text x="92" y="498" font-size="10.5" fill="#64748b" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">0.0 s</text>
+
+  <rect x="156" y="462" width="104" height="44" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+  <text x="208" y="482" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">Click</text>
+  <text x="208" y="498" font-size="10.5" fill="#64748b" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">+2 s</text>
+
+  <rect x="272" y="462" width="104" height="44" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+  <text x="324" y="482" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">Click</text>
+  <text x="324" y="498" font-size="10.5" fill="#64748b" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">+5 s</text>
+
+  <text x="400" y="480" font-size="11.5" fill="#64748b">three clicks in five seconds is a</text>
+  <text x="400" y="496" font-size="11.5" fill="#64748b">scanner, not three decisions</text>
+
+  <path d="M590 484 L664 484" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arw4)"/>
+
+  <rect x="672" y="462" width="248" height="44" rx="11" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="690" y="482" font-size="11" font-weight="700" fill="#0f172a" letter-spacing="0.06em">EMAIL LINK CLICKED · 1 ALERT</text>
+  <text x="690" y="498" font-size="10.5" fill="#64748b">the click that opened the burst</text>
+
+  <text x="40" y="540" font-size="10.5" fill="#94a3b8">Illustrative lead, no real data. Every load and click is still stored as evidence; only what is worth a person's attention is announced.</text>
+</svg>

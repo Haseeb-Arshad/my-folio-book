@@ -1,0 +1,352 @@
+/* ==========================================================================
+   FOLIO — the stylesheet for interactive, figure-driven essays.
+   Reverse-engineered design language: warm paper, one hot accent, a serif
+   for reading, a geometric sans for structure, a mono for numbers.
+   Everything is scoped under .folio so it can be dropped into any site.
+   ========================================================================== */
+
+/* Fonts (all SIL Open Font License, free to use):
+   Source Serif 4 — body / reading text / math variables (italic)
+   Geist          — headings, UI, captions, labels
+   Geist Mono     — numbers, ticks, code, table figures
+   Load them in <head> (preconnect + one stylesheet link), see template.html:
+   https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap */
+
+/* ---------- 1. Tokens ---------------------------------------------------- */
+.folio {
+  /* surfaces */
+  --paper: #ffffff;          /* page background */
+  --panel: #f6f5f1;          /* figure panels, code bg, end card (warm off-white) */
+  --panel-2: #ecebe5;        /* active row / hover inside a panel */
+  --seg-bg: #e9e7e1;         /* segmented-control trough */
+  --chip-hover: #ebe9e3;
+  /* ink (cool near-black, three steps) */
+  --ink: #141519;            /* headings, strong, values */
+  --ink-2: #4b4f58;          /* dek, captions, secondary text */
+  --ink-3: #858993;          /* meta, ticks, labels, markers */
+  /* lines (warm greys — never pure grey on warm paper) */
+  --rule: #e8e6e1;           /* hairlines between rows / byline rule */
+  --grid: #e4e2dc;           /* chart gridlines */
+  --axis: #c9c6be;           /* chart axes, table head underline */
+  --hatch: #d9d6ce;          /* hatch pattern stroke for "impossible" regions */
+  --track: #dad7d0;          /* slider track */
+  --dot: #26282e;            /* data points */
+  --dim: #c6c3bb;            /* filtered-out points (hollow outline) */
+  --ghost: #9fa1a8;          /* de-emphasised points */
+  /* the one accent: used for "us / the answer / the thing to look at" */
+  --accent: #ff4a1c;
+  --accent-ink: #cf380b;     /* accent for TEXT (passes contrast on white) */
+  --accent-wash: #ff4a1c14;  /* 8% tint: highlighted table row */
+  --accent-soft: #ff4a1c29;  /* 16% tint: reach bands, keys */
+  /* verdicts */
+  --good: #17734a;
+  --bad: #b3341b;
+  /* type */
+  --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  /* motion */
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-inout: cubic-bezier(.65, 0, .35, 1);
+  --ease-pop: cubic-bezier(.34, 1.56, .64, 1);
+  /* measure */
+  --measure: 680px;          /* reading column */
+  --wide: 1100px;            /* figures break out to this */
+  --frame: 1080px;           /* top bar / footer */
+
+  color-scheme: light;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100vh;
+}
+.folio *, .folio *::before, .folio *::after { box-sizing: border-box; }
+.folio ::selection { background: #ff4a1c2e; }
+.folio a { color: inherit; text-decoration: none; }
+.folio button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+.folio figure { margin: 0; }
+.folio h1, .folio h2, .folio h3, .folio p, .folio dl, .folio dd { margin: 0; }
+
+/* ---------- 2. Frame: top bar + footer ----------------------------------- */
+.folio .topbar {
+  width: min(var(--frame), 100% - 32px); margin: 0 auto; padding: 22px 0;
+  display: flex; justify-content: space-between; align-items: center;
+  font-family: var(--sans); font-size: 14px; color: var(--ink-2);
+}
+.folio .topbar .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 15px; font-weight: 500; letter-spacing: -.02em; }
+.folio .topbar nav { display: flex; gap: 20px; }
+.folio .topbar a:hover { color: var(--ink); }
+.folio .footer {
+  width: min(var(--frame), 100% - 32px); margin: 120px auto 0; padding: 28px 0 48px;
+  border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px;
+  font-family: var(--sans); font-size: 13.5px; color: var(--ink-3);
+}
+.folio .footer a:hover { color: var(--ink); }
+
+/* ---------- 3. Article header -------------------------------------------- */
+.folio .header { width: min(var(--measure), 100% - 40px); margin: 64px auto 56px; }
+.folio .eyebrow { font-family: var(--sans); font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); }
+.folio .title {
+  margin-top: 18px; font-family: var(--sans); font-weight: 600;
+  font-size: clamp(42px, 6.6vw, 76px); line-height: 1.02; letter-spacing: -.028em; text-wrap: balance;
+}
+.folio .dek { margin-top: 24px; color: var(--ink-2); font-size: clamp(20px, 2.4vw, 25px); line-height: 1.45; text-wrap: pretty; }
+.folio .byline {
+  margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--rule);
+  display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--sans); font-size: 14px; color: var(--ink-3);
+}
+
+/* ---------- 4. Prose ------------------------------------------------------ */
+.folio .prose { width: min(var(--measure), 100% - 40px); margin-inline: auto; }
+.folio .prose > p, .folio .prose li { font-size: 20px; line-height: 1.7; }
+.folio .prose > p { margin: 0 0 26px; text-wrap: pretty; }
+.folio .prose > ul, .folio .prose > ol { margin: 0 0 26px; padding-left: 1.2em; }
+.folio .prose > ul { list-style: disc outside; }
+.folio .prose > ol { list-style: decimal; }
+.folio .prose li { margin: 6px 0; padding-left: 4px; }
+.folio .prose li::marker { color: var(--ink-3); }
+.folio .prose h2 {
+  margin: 88px 0 22px; font-family: var(--sans); font-size: 34px; font-weight: 600;
+  line-height: 1.12; letter-spacing: -.018em; text-wrap: balance;
+}
+.folio .section-no { display: block; margin-bottom: 12px; font-family: var(--sans); font-size: 14px; font-weight: 500; letter-spacing: .02em; color: var(--ink-3); }
+.folio .prose h3 { margin: 48px 0 14px; font-family: var(--sans); font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.folio .prose a { text-decoration: underline; text-decoration-color: #ff4a1c8c; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.folio .prose a:hover { color: var(--accent-ink); }
+.folio .prose strong { font-weight: 650; }
+.folio .prose code, .folio code { background: var(--panel); font-family: var(--mono); font-size: .8em; padding: .08em .32em; border-radius: 4px; }
+.folio .prose pre { margin: 0 0 26px; padding: 18px 20px; background: var(--panel); border-radius: 12px; overflow-x: auto; font-family: var(--mono); font-size: 14px; line-height: 1.6; }
+.folio .prose pre code { background: none; padding: 0; font-size: inherit; }
+.folio .prose blockquote { margin: 0 0 26px; padding-left: 20px; border-left: 2px solid var(--accent); color: var(--ink-2); font-size: 20px; line-height: 1.7; font-style: italic; }
+
+/* math-style variable: italic serif letter (w, r, c, d, τ ...) */
+.folio .v { font-family: var(--serif); font-style: italic; }
+/* centered display equation */
+.folio .display { margin: 36px 0; text-align: center; font-size: 26px; line-height: 1.5; }
+.folio .display .sub { display: block; margin-top: 6px; font-family: var(--sans); font-size: 13.5px; color: var(--ink-3); }
+/* drop cap on the first paragraph */
+.folio .lede::first-letter { float: left; margin: 8px 10px 0 -2px; font-size: 76px; font-weight: 600; line-height: .78; }
+
+/* ---------- 5. Footnote refs + sidenotes --------------------------------- */
+.folio .ref { margin-left: 1px; font-family: var(--sans); font-size: .6em; font-weight: 600; line-height: 0; vertical-align: super; color: var(--accent-ink); }
+.folio .sidenote {
+  display: block; margin: 14px 0 18px; padding-left: 14px; border-left: 2px solid var(--rule);
+  font-family: var(--sans); font-size: 13.5px; line-height: 1.55; color: var(--ink-2); text-wrap: pretty;
+}
+.folio .sidenote .n { margin-right: 6px; font-weight: 600; color: var(--accent-ink); }
+.folio .sidenote a { text-decoration: underline; text-decoration-color: var(--axis); text-underline-offset: 2px; }
+/* On wide screens the note floats into the right margin, beside its paragraph */
+@media (min-width: 1260px) {
+  .folio .sidenote { float: right; clear: right; width: 240px; margin: 6px -290px 18px 0; padding-left: 0; border-left: 0; }
+}
+@media (min-width: 1360px) {
+  .folio .sidenote { width: 270px; margin-right: -330px; }
+}
+
+/* ---------- 6. Figures ---------------------------------------------------- */
+.folio .figure { clear: both; width: min(var(--wide), 100% - 24px); margin: 56px auto 72px; }
+.folio .figure.flush-top { margin-top: 0; }
+.folio .panel { position: relative; background: var(--panel); border-radius: 18px; padding: 28px; }
+.folio .caption { width: min(var(--measure), 100%); margin: 18px auto 0; padding: 0 8px; font-family: var(--sans); font-size: 14.5px; line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
+.folio .caption b { margin-right: 6px; font-weight: 600; color: var(--ink); }
+.folio .fig-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; margin-bottom: 18px; font-family: var(--sans); font-size: 13.5px; color: var(--ink-3); }
+.folio .fig-head strong { font-weight: 600; color: var(--ink); }
+.folio .fig-note { margin-top: 14px; font-family: var(--sans); font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.folio .fig-note strong { font-weight: 600; color: var(--ink); }
+.folio .fig-note .accent { font-weight: 600; color: var(--accent-ink); }
+.folio .fig-divider { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.folio .chart { position: relative; }
+/* every figure SVG scales down with its column and may draw labels past its edge */
+.folio .figure svg[viewBox] { display: block; max-width: 100%; height: auto; overflow: visible; }
+@media (max-width: 640px) { .folio .panel { border-radius: 12px; padding: 16px 12px; } }
+
+/* hero: radial vignette, no hard edge */
+.folio .hero { position: relative; height: clamp(340px, 48vw, 540px); border-radius: 18px; background: radial-gradient(ellipse at 50% 55%, var(--panel), var(--paper) 70%); }
+.folio .hero canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+.folio .hero canvas:active { cursor: grabbing; }
+.folio .hero-bar { width: min(var(--measure), 100% - 16px); margin: 0 auto 8px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; }
+.folio .key { display: flex; flex-wrap: wrap; gap: 4px 14px; font: 12.5px var(--sans); color: var(--ink-3); }
+.folio .key-dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 999px; vertical-align: -1px; }
+
+/* ---------- 7. SVG chart text classes ------------------------------------ */
+.folio .tick { font-family: var(--mono); font-size: 10.5px; fill: var(--ink-3); }
+.folio .axis-title { font-family: var(--sans); font-size: 12px; font-weight: 500; fill: var(--ink-2); }
+/* paint-order halo: text gets a stroke in the panel colour so it reads over lines */
+.folio .point-label { font-family: var(--sans); font-size: 12.5px; fill: var(--ink-2); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+.folio .value-label { font-family: var(--mono); font-size: 11.5px; font-weight: 500; fill: var(--ink); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+.folio .empty-label { font-family: var(--serif); font-size: 17px; font-style: italic; fill: var(--ink-3); paint-order: stroke; stroke: var(--panel); stroke-width: 6px; stroke-linejoin: round; }
+.folio .annot { font-family: var(--mono); font-size: 11px; fill: var(--accent-ink); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+
+/* ---------- 8. Controls --------------------------------------------------- */
+.folio .control-label { display: block; margin-bottom: 8px; font-family: var(--sans); font-size: 12.5px; font-weight: 500; color: var(--ink-3); }
+.folio .control-label code { font-size: 11.5px; color: var(--ink-2); }
+.folio .controls { display: flex; flex-wrap: wrap; gap: 16px 32px; margin-bottom: 20px; align-items: flex-end; }
+
+/* segmented control */
+.folio .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 10px; background: var(--seg-bg); font-family: var(--sans); }
+.folio .seg button { padding: 6px 11px; border-radius: 7px; font-size: 13.5px; color: var(--ink-2); transition: background-color .12s, color .12s; }
+.folio .seg button:hover { color: var(--ink); }
+.folio .seg button[aria-pressed="true"] { background: #fff; color: var(--ink); font-weight: 500; box-shadow: 0 1px 2px #14151914, 0 0 0 .5px #1415190f; }
+
+/* chips (pill picker, grouped) */
+.folio .chips { display: flex; flex-wrap: wrap; gap: 4px 2px; font-family: var(--sans); }
+.folio .chip-set { display: inline-flex; flex-wrap: wrap; align-items: center; margin-right: 12px; }
+.folio .chip-group { margin-right: 4px; padding: 4px 2px 4px 0; font-size: 11.5px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.folio .chip { padding: 4px 10px; border-radius: 999px; font-size: 13.5px; color: var(--ink-2); transition: background-color .12s, color .12s; }
+.folio .chip:hover { background: var(--chip-hover); color: var(--ink); }
+.folio .chip[aria-pressed="true"] { background: var(--ink); color: #fff; }
+@media (max-width: 640px) {
+  .folio .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -12px; padding: 2px 12px 6px; }
+  .folio .chip-set { flex-wrap: nowrap; flex-shrink: 0; }
+  .folio .chip { white-space: nowrap; }
+}
+
+/* pill toggle ("Show ours") */
+.folio .toggle { display: inline-flex; flex: none; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; background: #fff; font: 500 13px var(--sans); color: var(--ink-2); box-shadow: 0 1px 2px #14151914, 0 0 0 1px #14151914; transition: color .12s, box-shadow .12s; }
+.folio .toggle:hover, .folio .toggle[aria-pressed="true"] { color: var(--accent-ink); box-shadow: 0 1px 2px #14151914, 0 0 0 1px #ff4a1c73; }
+.folio .toggle-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--accent); }
+
+/* range slider with accent fill (set --fill from JS) */
+.folio .range { --fill: 0%; width: 100%; height: 22px; appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer; }
+.folio .range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--accent) var(--fill), var(--track) var(--fill)); }
+.folio .range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); box-shadow: 0 1px 3px #1415192e; }
+.folio .range::-moz-range-track { height: 4px; border-radius: 4px; background: var(--track); }
+.folio .range::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--accent); }
+.folio .range::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); }
+
+/* inline select styled as an accent token, e.g. "when it's [30% v] full" */
+.folio .inline-select {
+  appearance: none; -webkit-appearance: none; border: 0; border-radius: 4px; padding: 0 15px 0 5px; cursor: pointer;
+  font: 600 12.5px var(--mono); color: var(--accent-ink);
+  background: #ff4a1c1a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%23cf380b' stroke-width='1.3'/%3E%3C/svg%3E") right 4px center no-repeat;
+}
+.folio .inline-select:hover { background-color: #ff4a1c2e; }
+
+/* focus: always a 2px accent ring */
+.folio .seg button:focus-visible, .folio .chip:focus-visible, .folio .inline-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.folio .toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.folio .range:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+
+/* legend keys */
+.folio .legend { margin-top: 10px; font-family: var(--sans); font-size: 12.5px; line-height: 1.6; color: var(--ink-3); }
+.folio .k-circle, .folio .k-square { display: inline-block; width: 8px; height: 8px; margin: 0 6px 0 14px; background: var(--dot); vertical-align: 0; }
+.folio .k-circle { border-radius: 999px; }
+.folio .k-square { border-radius: 1px; }
+.folio .legend > :first-child { margin-left: 0; }
+.folio .k-ours { display: inline-block; width: 10px; height: 10px; margin: 0 5px 0 0; border-radius: 999px; background: var(--accent); border: 1.5px solid #fff; box-shadow: 0 0 0 1px var(--accent); vertical-align: -1px; }
+.folio .k-target { display: inline-block; width: 12px; height: 12px; margin: 0 5px 0 12px; border-radius: 999px; border: 1.5px solid var(--ink); vertical-align: -1px; }
+.folio .k-reach { display: inline-block; width: 22px; height: 10px; margin: 0 5px 0 12px; border-radius: 999px; background: var(--accent-soft); vertical-align: -1px; }
+
+/* ---------- 9. Tooltip ---------------------------------------------------- */
+.folio .tooltip {
+  position: absolute; z-index: 5; pointer-events: none; white-space: nowrap;
+  transform: translate(-50%, calc(-100% - 12px));
+  padding: 8px 10px; border-radius: 8px; background: var(--ink); color: #fff;
+  font-family: var(--sans); font-size: 12.5px; line-height: 1.45; box-shadow: 0 8px 24px #1415192e;
+  opacity: 0; transition: opacity .12s;
+}
+.folio .tooltip.on { opacity: 1; }
+.folio .tooltip .mono { font-family: var(--mono); font-size: 11.5px; color: #c7cad1; }
+
+/* ---------- 10. Tables ---------------------------------------------------- */
+.folio .table-wrap { margin: 0 -4px; overflow-x: auto; }
+.folio .table { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 14px; }
+.folio .table th { padding: 10px 12px; border-bottom: 1px solid var(--ink); text-align: left; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.folio .table td { padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.folio .table .num { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.folio .table .sub { display: block; margin-top: 2px; font-size: 12px; color: var(--ink-3); }
+.folio .table .name { font-weight: 500; white-space: nowrap; }
+.folio .table .note { font-size: 13px; color: var(--ink-2); min-width: 260px; }
+.folio .table tr.ours td { background: var(--accent-wash); }
+.folio .table .group-row { padding-top: 18px; background: transparent; text-align: left; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--ink-3); border-bottom: 1px solid var(--rule); }
+/* compact readout table inside a figure panel */
+.folio .readout { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 13.5px; }
+.folio .readout th { padding: 0 8px 8px; border-bottom: 1px solid var(--axis); text-align: left; font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.folio .readout td { padding: 9px 8px; border-bottom: 1px solid var(--rule); font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.folio .readout td:first-child, .folio .readout th:first-child { padding-left: 0; }
+.folio .readout .ours { font-weight: 600; color: var(--accent-ink); }
+.folio .good { color: var(--good); }
+.folio .bad { color: var(--bad); }
+.folio .same { color: var(--ink-3); }
+
+/* ---------- 11. Stack / layer diagram (HTML, not SVG) -------------------- */
+.folio .layers { display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0; }
+.folio .layer { display: flex; align-items: flex-start; gap: 12px; margin-inline: -10px; padding: 9px 10px; border-radius: 10px; font-family: var(--sans); transition: background-color .15s; }
+.folio .layer.on { background: var(--panel-2); }
+.folio .layer-no { display: inline-flex; flex: none; justify-content: center; align-items: center; width: 22px; height: 22px; margin-top: 1px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 11.5px; font-weight: 600; transition: background-color .3s; }
+.folio .layer-no.hollow { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.folio .layer-body { flex: 1; min-width: 0; }
+.folio .layer-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.folio .layer-name { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+.folio .layer-nums { flex: none; font-family: var(--mono); font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.folio .layer-sub { margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--ink-3); }
+/* "glue" — the code between two layers; dashed = you write it, solid = handled for you */
+.folio .glue { display: flex; align-items: center; gap: 18px; padding: 2px 0 2px 1px; font-family: var(--sans); font-size: 12.5px; font-style: italic; color: var(--bad); }
+.folio .glue-line { flex: none; width: 0; height: 26px; margin-left: 10px; border-left: 1.5px dashed; opacity: .6; }
+.folio .glue.ours { color: var(--accent-ink); }
+.folio .glue.vendor { color: var(--ink-3); }
+.folio .glue.ours .glue-line, .folio .glue.vendor .glue-line { border-left-style: solid; }
+/* definition list of facts under a diagram */
+.folio .facts { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--axis); font-family: var(--sans); font-size: 13px; line-height: 1.45; }
+.folio .facts dt { color: var(--ink-3); }
+.folio .facts dd { font-weight: 500; color: var(--ink); }
+.folio .facts .ours { color: var(--accent-ink); }
+
+/* ---------- 12. Knob rows (control -> number line -> verdict) ------------ */
+.folio .knob-grid { margin-top: 18px; border-top: 1px solid var(--axis); }
+.folio .knob-head, .folio .knob-row { display: grid; grid-template-columns: 340px minmax(0, 1fr) 104px; align-items: center; gap: 8px 32px; }
+.folio .knob-head { padding: 10px 0; font-family: var(--sans); font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.folio .knob-row { padding: 18px 0; border-top: 1px solid var(--rule); }
+.folio .knob-row .seg button { padding: 6px 10px; font-size: 13px; }
+.folio .knob-axis { font-family: var(--sans); font-size: 13px; font-weight: 600; color: var(--ink); }
+.folio .knob-axis .v { margin-right: 4px; font-size: 19px; font-weight: 400; }
+.folio .knob-verdict { text-align: right; font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) {
+  .folio .knob-head { display: none; }
+  .folio .knob-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; }
+  .folio .knob-control { order: 2; grid-column: 1 / -1; }
+  .folio .knob-verdict { align-self: start; }
+}
+
+/* ---------- 13. Callout + end card + buttons ----------------------------- */
+.folio .callout { margin: 0 0 26px; padding: 18px 20px; border-radius: 12px; background: var(--panel); font-family: var(--sans); font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.folio .callout strong { color: var(--ink); font-weight: 600; }
+.folio .end-card { margin-top: 40px; padding: 28px; border-radius: 18px; background: var(--panel); font-family: var(--sans); }
+.folio .end-card .ec-title { font-size: 17px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
+.folio .end-card .ec-body { margin-top: 6px; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.folio .end-card .ec-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; }
+.folio .button { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 999px; background: var(--ink); color: #fff; font-family: var(--sans); font-size: 15px; font-weight: 500; transition: background-color .15s; }
+.folio .button:hover { background: #000; }
+.folio .button svg { width: 16px; height: 16px; transition: transform .2s var(--ease-out); }
+.folio .button:hover svg { transform: translateX(2px); }
+.folio .button-quiet { display: inline-flex; align-items: center; gap: 6px; padding: 11px 6px; font-family: var(--sans); font-size: 15px; font-weight: 500; color: var(--ink-2); }
+.folio .button-quiet:hover { color: var(--ink); }
+
+/* ---------- 14. SVG animations ------------------------------------------- */
+/* draw a path on: give the <path> pathLength="1" and this class */
+.folio .draw-on { stroke-dasharray: 1; stroke-dashoffset: 1; animation: folio-draw 1.1s var(--ease-inout) forwards; }
+/* fade an area in after the line has mostly drawn */
+.folio .gain-in { opacity: 0; animation: folio-fade .6s .9s forwards; }
+/* pop a marker in; stagger with style="animation-delay: Nms" */
+.folio .pop-in { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; animation: folio-pop .42s var(--ease-pop) forwards; }
+.folio .fade-in { opacity: 0; animation: folio-fade .4s var(--ease-out) forwards; }
+/* data marks morph smoothly when filters change */
+.folio .morph { transition: d .4s ease; }
+.folio .mark { transition: fill .2s ease, stroke .2s ease, opacity .2s ease; }
+@keyframes folio-draw { to { stroke-dashoffset: 0; } }
+@keyframes folio-fade { to { opacity: 1; } }
+@keyframes folio-pop { 0% { opacity: 0; transform: scale(.4); } 100% { opacity: 1; transform: scale(1); } }
+
+/* ---------- 15. Responsive + reduced motion ------------------------------ */
+@media (max-width: 640px) {
+  .folio .prose > p, .folio .prose li { font-size: 18.5px; line-height: 1.66; }
+  .folio .prose h2 { margin-top: 64px; font-size: 28px; }
+  .folio .display { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .folio .draw-on, .folio .gain-in, .folio .pop-in, .folio .fade-in { opacity: 1; stroke-dashoffset: 0; animation: none; }
+  .folio .seg button, .folio .chip, .folio .morph, .folio .mark { transition: none; }
+}

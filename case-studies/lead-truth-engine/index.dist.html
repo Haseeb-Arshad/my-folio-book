@@ -1,0 +1,1795 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How I built the Lead Truth Engine · Haseeb Arshad</title>
+<meta name="description" content="At Summon Electronics one buyer showed up in four sales tools as four strangers. How I built the system that turns their clicks, visits, replies and RFQs into one person, one honest score and one alert a salesperson can act on.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap">
+<style>
+/* ==========================================================================
+   FOLIO — the stylesheet for interactive, figure-driven essays.
+   Reverse-engineered design language: warm paper, one hot accent, a serif
+   for reading, a geometric sans for structure, a mono for numbers.
+   Everything is scoped under .folio so it can be dropped into any site.
+   ========================================================================== */
+
+/* Fonts (all SIL Open Font License, free to use):
+   Source Serif 4 — body / reading text / math variables (italic)
+   Geist          — headings, UI, captions, labels
+   Geist Mono     — numbers, ticks, code, table figures
+   Load them in <head> (preconnect + one stylesheet link), see template.html:
+   https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap */
+
+/* ---------- 1. Tokens ---------------------------------------------------- */
+.folio {
+  /* surfaces */
+  --paper: #ffffff;          /* page background */
+  --panel: #f6f5f1;          /* figure panels, code bg, end card (warm off-white) */
+  --panel-2: #ecebe5;        /* active row / hover inside a panel */
+  --seg-bg: #e9e7e1;         /* segmented-control trough */
+  --chip-hover: #ebe9e3;
+  /* ink (cool near-black, three steps) */
+  --ink: #141519;            /* headings, strong, values */
+  --ink-2: #4b4f58;          /* dek, captions, secondary text */
+  --ink-3: #858993;          /* meta, ticks, labels, markers */
+  /* lines (warm greys — never pure grey on warm paper) */
+  --rule: #e8e6e1;           /* hairlines between rows / byline rule */
+  --grid: #e4e2dc;           /* chart gridlines */
+  --axis: #c9c6be;           /* chart axes, table head underline */
+  --hatch: #d9d6ce;          /* hatch pattern stroke for "impossible" regions */
+  --track: #dad7d0;          /* slider track */
+  --dot: #26282e;            /* data points */
+  --dim: #c6c3bb;            /* filtered-out points (hollow outline) */
+  --ghost: #9fa1a8;          /* de-emphasised points */
+  /* the one accent: used for "us / the answer / the thing to look at" */
+  --accent: #ff4a1c;
+  --accent-ink: #cf380b;     /* accent for TEXT (passes contrast on white) */
+  --accent-wash: #ff4a1c14;  /* 8% tint: highlighted table row */
+  --accent-soft: #ff4a1c29;  /* 16% tint: reach bands, keys */
+  /* verdicts */
+  --good: #17734a;
+  --bad: #b3341b;
+  /* type */
+  --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  /* motion */
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-inout: cubic-bezier(.65, 0, .35, 1);
+  --ease-pop: cubic-bezier(.34, 1.56, .64, 1);
+  /* measure */
+  --measure: 680px;          /* reading column */
+  --wide: 1100px;            /* figures break out to this */
+  --frame: 1080px;           /* top bar / footer */
+
+  color-scheme: light;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100vh;
+}
+.folio *, .folio *::before, .folio *::after { box-sizing: border-box; }
+.folio ::selection { background: #ff4a1c2e; }
+.folio a { color: inherit; text-decoration: none; }
+.folio button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+.folio figure { margin: 0; }
+.folio h1, .folio h2, .folio h3, .folio p, .folio dl, .folio dd { margin: 0; }
+
+/* ---------- 2. Frame: top bar + footer ----------------------------------- */
+.folio .topbar {
+  width: min(var(--frame), 100% - 32px); margin: 0 auto; padding: 22px 0;
+  display: flex; justify-content: space-between; align-items: center;
+  font-family: var(--sans); font-size: 14px; color: var(--ink-2);
+}
+.folio .topbar .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 15px; font-weight: 500; letter-spacing: -.02em; }
+.folio .topbar nav { display: flex; gap: 20px; }
+.folio .topbar a:hover { color: var(--ink); }
+.folio .footer {
+  width: min(var(--frame), 100% - 32px); margin: 120px auto 0; padding: 28px 0 48px;
+  border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px;
+  font-family: var(--sans); font-size: 13.5px; color: var(--ink-3);
+}
+.folio .footer a:hover { color: var(--ink); }
+
+/* ---------- 3. Article header -------------------------------------------- */
+.folio .header { width: min(var(--measure), 100% - 40px); margin: 64px auto 56px; }
+.folio .eyebrow { font-family: var(--sans); font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); }
+.folio .title {
+  margin-top: 18px; font-family: var(--sans); font-weight: 600;
+  font-size: clamp(42px, 6.6vw, 76px); line-height: 1.02; letter-spacing: -.028em; text-wrap: balance;
+}
+.folio .dek { margin-top: 24px; color: var(--ink-2); font-size: clamp(20px, 2.4vw, 25px); line-height: 1.45; text-wrap: pretty; }
+.folio .byline {
+  margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--rule);
+  display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--sans); font-size: 14px; color: var(--ink-3);
+}
+
+/* ---------- 4. Prose ------------------------------------------------------ */
+.folio .prose { width: min(var(--measure), 100% - 40px); margin-inline: auto; }
+.folio .prose > p, .folio .prose li { font-size: 20px; line-height: 1.7; }
+.folio .prose > p { margin: 0 0 26px; text-wrap: pretty; }
+.folio .prose > ul, .folio .prose > ol { margin: 0 0 26px; padding-left: 1.2em; }
+.folio .prose > ul { list-style: disc outside; }
+.folio .prose > ol { list-style: decimal; }
+.folio .prose li { margin: 6px 0; padding-left: 4px; }
+.folio .prose li::marker { color: var(--ink-3); }
+.folio .prose h2 {
+  margin: 88px 0 22px; font-family: var(--sans); font-size: 34px; font-weight: 600;
+  line-height: 1.12; letter-spacing: -.018em; text-wrap: balance;
+}
+.folio .section-no { display: block; margin-bottom: 12px; font-family: var(--sans); font-size: 14px; font-weight: 500; letter-spacing: .02em; color: var(--ink-3); }
+.folio .prose h3 { margin: 48px 0 14px; font-family: var(--sans); font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.folio .prose a { text-decoration: underline; text-decoration-color: #ff4a1c8c; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.folio .prose a:hover { color: var(--accent-ink); }
+.folio .prose strong { font-weight: 650; }
+.folio .prose code, .folio code { background: var(--panel); font-family: var(--mono); font-size: .8em; padding: .08em .32em; border-radius: 4px; }
+.folio .prose pre { margin: 0 0 26px; padding: 18px 20px; background: var(--panel); border-radius: 12px; overflow-x: auto; font-family: var(--mono); font-size: 14px; line-height: 1.6; }
+.folio .prose pre code { background: none; padding: 0; font-size: inherit; }
+.folio .prose blockquote { margin: 0 0 26px; padding-left: 20px; border-left: 2px solid var(--accent); color: var(--ink-2); font-size: 20px; line-height: 1.7; font-style: italic; }
+
+/* math-style variable: italic serif letter (w, r, c, d, τ ...) */
+.folio .v { font-family: var(--serif); font-style: italic; }
+/* centered display equation */
+.folio .display { margin: 36px 0; text-align: center; font-size: 26px; line-height: 1.5; }
+.folio .display .sub { display: block; margin-top: 6px; font-family: var(--sans); font-size: 13.5px; color: var(--ink-3); }
+/* drop cap on the first paragraph */
+.folio .lede::first-letter { float: left; margin: 8px 10px 0 -2px; font-size: 76px; font-weight: 600; line-height: .78; }
+
+/* ---------- 5. Footnote refs + sidenotes --------------------------------- */
+.folio .ref { margin-left: 1px; font-family: var(--sans); font-size: .6em; font-weight: 600; line-height: 0; vertical-align: super; color: var(--accent-ink); }
+.folio .sidenote {
+  display: block; margin: 14px 0 18px; padding-left: 14px; border-left: 2px solid var(--rule);
+  font-family: var(--sans); font-size: 13.5px; line-height: 1.55; color: var(--ink-2); text-wrap: pretty;
+}
+.folio .sidenote .n { margin-right: 6px; font-weight: 600; color: var(--accent-ink); }
+.folio .sidenote a { text-decoration: underline; text-decoration-color: var(--axis); text-underline-offset: 2px; }
+/* On wide screens the note floats into the right margin, beside its paragraph */
+@media (min-width: 1260px) {
+  .folio .sidenote { float: right; clear: right; width: 240px; margin: 6px -290px 18px 0; padding-left: 0; border-left: 0; }
+}
+@media (min-width: 1360px) {
+  .folio .sidenote { width: 270px; margin-right: -330px; }
+}
+
+/* ---------- 6. Figures ---------------------------------------------------- */
+.folio .figure { clear: both; width: min(var(--wide), 100% - 24px); margin: 56px auto 72px; }
+.folio .figure.flush-top { margin-top: 0; }
+.folio .panel { position: relative; background: var(--panel); border-radius: 18px; padding: 28px; }
+.folio .caption { width: min(var(--measure), 100%); margin: 18px auto 0; padding: 0 8px; font-family: var(--sans); font-size: 14.5px; line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
+.folio .caption b { margin-right: 6px; font-weight: 600; color: var(--ink); }
+.folio .fig-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; margin-bottom: 18px; font-family: var(--sans); font-size: 13.5px; color: var(--ink-3); }
+.folio .fig-head strong { font-weight: 600; color: var(--ink); }
+.folio .fig-note { margin-top: 14px; font-family: var(--sans); font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.folio .fig-note strong { font-weight: 600; color: var(--ink); }
+.folio .fig-note .accent { font-weight: 600; color: var(--accent-ink); }
+.folio .fig-divider { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.folio .chart { position: relative; }
+/* every figure SVG scales down with its column and may draw labels past its edge */
+.folio .figure svg[viewBox] { display: block; max-width: 100%; height: auto; overflow: visible; }
+@media (max-width: 640px) { .folio .panel { border-radius: 12px; padding: 16px 12px; } }
+
+/* hero: radial vignette, no hard edge */
+.folio .hero { position: relative; height: clamp(340px, 48vw, 540px); border-radius: 18px; background: radial-gradient(ellipse at 50% 55%, var(--panel), var(--paper) 70%); }
+.folio .hero canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+.folio .hero canvas:active { cursor: grabbing; }
+.folio .hero-bar { width: min(var(--measure), 100% - 16px); margin: 0 auto 8px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; }
+.folio .key { display: flex; flex-wrap: wrap; gap: 4px 14px; font: 12.5px var(--sans); color: var(--ink-3); }
+.folio .key-dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 999px; vertical-align: -1px; }
+
+/* ---------- 7. SVG chart text classes ------------------------------------ */
+.folio .tick { font-family: var(--mono); font-size: 10.5px; fill: var(--ink-3); }
+.folio .axis-title { font-family: var(--sans); font-size: 12px; font-weight: 500; fill: var(--ink-2); }
+/* paint-order halo: text gets a stroke in the panel colour so it reads over lines */
+.folio .point-label { font-family: var(--sans); font-size: 12.5px; fill: var(--ink-2); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+.folio .value-label { font-family: var(--mono); font-size: 11.5px; font-weight: 500; fill: var(--ink); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+.folio .empty-label { font-family: var(--serif); font-size: 17px; font-style: italic; fill: var(--ink-3); paint-order: stroke; stroke: var(--panel); stroke-width: 6px; stroke-linejoin: round; }
+.folio .annot { font-family: var(--mono); font-size: 11px; fill: var(--accent-ink); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+
+/* ---------- 8. Controls --------------------------------------------------- */
+.folio .control-label { display: block; margin-bottom: 8px; font-family: var(--sans); font-size: 12.5px; font-weight: 500; color: var(--ink-3); }
+.folio .control-label code { font-size: 11.5px; color: var(--ink-2); }
+.folio .controls { display: flex; flex-wrap: wrap; gap: 16px 32px; margin-bottom: 20px; align-items: flex-end; }
+
+/* segmented control */
+.folio .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 10px; background: var(--seg-bg); font-family: var(--sans); }
+.folio .seg button { padding: 6px 11px; border-radius: 7px; font-size: 13.5px; color: var(--ink-2); transition: background-color .12s, color .12s; }
+.folio .seg button:hover { color: var(--ink); }
+.folio .seg button[aria-pressed="true"] { background: #fff; color: var(--ink); font-weight: 500; box-shadow: 0 1px 2px #14151914, 0 0 0 .5px #1415190f; }
+
+/* chips (pill picker, grouped) */
+.folio .chips { display: flex; flex-wrap: wrap; gap: 4px 2px; font-family: var(--sans); }
+.folio .chip-set { display: inline-flex; flex-wrap: wrap; align-items: center; margin-right: 12px; }
+.folio .chip-group { margin-right: 4px; padding: 4px 2px 4px 0; font-size: 11.5px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.folio .chip { padding: 4px 10px; border-radius: 999px; font-size: 13.5px; color: var(--ink-2); transition: background-color .12s, color .12s; }
+.folio .chip:hover { background: var(--chip-hover); color: var(--ink); }
+.folio .chip[aria-pressed="true"] { background: var(--ink); color: #fff; }
+@media (max-width: 640px) {
+  .folio .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -12px; padding: 2px 12px 6px; }
+  .folio .chip-set { flex-wrap: nowrap; flex-shrink: 0; }
+  .folio .chip { white-space: nowrap; }
+}
+
+/* pill toggle ("Show ours") */
+.folio .toggle { display: inline-flex; flex: none; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; background: #fff; font: 500 13px var(--sans); color: var(--ink-2); box-shadow: 0 1px 2px #14151914, 0 0 0 1px #14151914; transition: color .12s, box-shadow .12s; }
+.folio .toggle:hover, .folio .toggle[aria-pressed="true"] { color: var(--accent-ink); box-shadow: 0 1px 2px #14151914, 0 0 0 1px #ff4a1c73; }
+.folio .toggle-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--accent); }
+
+/* range slider with accent fill (set --fill from JS) */
+.folio .range { --fill: 0%; width: 100%; height: 22px; appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer; }
+.folio .range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--accent) var(--fill), var(--track) var(--fill)); }
+.folio .range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); box-shadow: 0 1px 3px #1415192e; }
+.folio .range::-moz-range-track { height: 4px; border-radius: 4px; background: var(--track); }
+.folio .range::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--accent); }
+.folio .range::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); }
+
+/* inline select styled as an accent token, e.g. "when it's [30% v] full" */
+.folio .inline-select {
+  appearance: none; -webkit-appearance: none; border: 0; border-radius: 4px; padding: 0 15px 0 5px; cursor: pointer;
+  font: 600 12.5px var(--mono); color: var(--accent-ink);
+  background: #ff4a1c1a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%23cf380b' stroke-width='1.3'/%3E%3C/svg%3E") right 4px center no-repeat;
+}
+.folio .inline-select:hover { background-color: #ff4a1c2e; }
+
+/* focus: always a 2px accent ring */
+.folio .seg button:focus-visible, .folio .chip:focus-visible, .folio .inline-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.folio .toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.folio .range:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+
+/* legend keys */
+.folio .legend { margin-top: 10px; font-family: var(--sans); font-size: 12.5px; line-height: 1.6; color: var(--ink-3); }
+.folio .k-circle, .folio .k-square { display: inline-block; width: 8px; height: 8px; margin: 0 6px 0 14px; background: var(--dot); vertical-align: 0; }
+.folio .k-circle { border-radius: 999px; }
+.folio .k-square { border-radius: 1px; }
+.folio .legend > :first-child { margin-left: 0; }
+.folio .k-ours { display: inline-block; width: 10px; height: 10px; margin: 0 5px 0 0; border-radius: 999px; background: var(--accent); border: 1.5px solid #fff; box-shadow: 0 0 0 1px var(--accent); vertical-align: -1px; }
+.folio .k-target { display: inline-block; width: 12px; height: 12px; margin: 0 5px 0 12px; border-radius: 999px; border: 1.5px solid var(--ink); vertical-align: -1px; }
+.folio .k-reach { display: inline-block; width: 22px; height: 10px; margin: 0 5px 0 12px; border-radius: 999px; background: var(--accent-soft); vertical-align: -1px; }
+
+/* ---------- 9. Tooltip ---------------------------------------------------- */
+.folio .tooltip {
+  position: absolute; z-index: 5; pointer-events: none; white-space: nowrap;
+  transform: translate(-50%, calc(-100% - 12px));
+  padding: 8px 10px; border-radius: 8px; background: var(--ink); color: #fff;
+  font-family: var(--sans); font-size: 12.5px; line-height: 1.45; box-shadow: 0 8px 24px #1415192e;
+  opacity: 0; transition: opacity .12s;
+}
+.folio .tooltip.on { opacity: 1; }
+.folio .tooltip .mono { font-family: var(--mono); font-size: 11.5px; color: #c7cad1; }
+
+/* ---------- 10. Tables ---------------------------------------------------- */
+.folio .table-wrap { margin: 0 -4px; overflow-x: auto; }
+.folio .table { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 14px; }
+.folio .table th { padding: 10px 12px; border-bottom: 1px solid var(--ink); text-align: left; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.folio .table td { padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.folio .table .num { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.folio .table .sub { display: block; margin-top: 2px; font-size: 12px; color: var(--ink-3); }
+.folio .table .name { font-weight: 500; white-space: nowrap; }
+.folio .table .note { font-size: 13px; color: var(--ink-2); min-width: 260px; }
+.folio .table tr.ours td { background: var(--accent-wash); }
+.folio .table .group-row { padding-top: 18px; background: transparent; text-align: left; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--ink-3); border-bottom: 1px solid var(--rule); }
+/* compact readout table inside a figure panel */
+.folio .readout { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 13.5px; }
+.folio .readout th { padding: 0 8px 8px; border-bottom: 1px solid var(--axis); text-align: left; font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.folio .readout td { padding: 9px 8px; border-bottom: 1px solid var(--rule); font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.folio .readout td:first-child, .folio .readout th:first-child { padding-left: 0; }
+.folio .readout .ours { font-weight: 600; color: var(--accent-ink); }
+.folio .good { color: var(--good); }
+.folio .bad { color: var(--bad); }
+.folio .same { color: var(--ink-3); }
+
+/* ---------- 11. Stack / layer diagram (HTML, not SVG) -------------------- */
+.folio .layers { display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0; }
+.folio .layer { display: flex; align-items: flex-start; gap: 12px; margin-inline: -10px; padding: 9px 10px; border-radius: 10px; font-family: var(--sans); transition: background-color .15s; }
+.folio .layer.on { background: var(--panel-2); }
+.folio .layer-no { display: inline-flex; flex: none; justify-content: center; align-items: center; width: 22px; height: 22px; margin-top: 1px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 11.5px; font-weight: 600; transition: background-color .3s; }
+.folio .layer-no.hollow { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.folio .layer-body { flex: 1; min-width: 0; }
+.folio .layer-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.folio .layer-name { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+.folio .layer-nums { flex: none; font-family: var(--mono); font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.folio .layer-sub { margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--ink-3); }
+/* "glue" — the code between two layers; dashed = you write it, solid = handled for you */
+.folio .glue { display: flex; align-items: center; gap: 18px; padding: 2px 0 2px 1px; font-family: var(--sans); font-size: 12.5px; font-style: italic; color: var(--bad); }
+.folio .glue-line { flex: none; width: 0; height: 26px; margin-left: 10px; border-left: 1.5px dashed; opacity: .6; }
+.folio .glue.ours { color: var(--accent-ink); }
+.folio .glue.vendor { color: var(--ink-3); }
+.folio .glue.ours .glue-line, .folio .glue.vendor .glue-line { border-left-style: solid; }
+/* definition list of facts under a diagram */
+.folio .facts { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--axis); font-family: var(--sans); font-size: 13px; line-height: 1.45; }
+.folio .facts dt { color: var(--ink-3); }
+.folio .facts dd { font-weight: 500; color: var(--ink); }
+.folio .facts .ours { color: var(--accent-ink); }
+
+/* ---------- 12. Knob rows (control -> number line -> verdict) ------------ */
+.folio .knob-grid { margin-top: 18px; border-top: 1px solid var(--axis); }
+.folio .knob-head, .folio .knob-row { display: grid; grid-template-columns: 340px minmax(0, 1fr) 104px; align-items: center; gap: 8px 32px; }
+.folio .knob-head { padding: 10px 0; font-family: var(--sans); font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.folio .knob-row { padding: 18px 0; border-top: 1px solid var(--rule); }
+.folio .knob-row .seg button { padding: 6px 10px; font-size: 13px; }
+.folio .knob-axis { font-family: var(--sans); font-size: 13px; font-weight: 600; color: var(--ink); }
+.folio .knob-axis .v { margin-right: 4px; font-size: 19px; font-weight: 400; }
+.folio .knob-verdict { text-align: right; font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) {
+  .folio .knob-head { display: none; }
+  .folio .knob-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; }
+  .folio .knob-control { order: 2; grid-column: 1 / -1; }
+  .folio .knob-verdict { align-self: start; }
+}
+
+/* ---------- 13. Callout + end card + buttons ----------------------------- */
+.folio .callout { margin: 0 0 26px; padding: 18px 20px; border-radius: 12px; background: var(--panel); font-family: var(--sans); font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.folio .callout strong { color: var(--ink); font-weight: 600; }
+.folio .end-card { margin-top: 40px; padding: 28px; border-radius: 18px; background: var(--panel); font-family: var(--sans); }
+.folio .end-card .ec-title { font-size: 17px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
+.folio .end-card .ec-body { margin-top: 6px; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.folio .end-card .ec-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; }
+.folio .button { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 999px; background: var(--ink); color: #fff; font-family: var(--sans); font-size: 15px; font-weight: 500; transition: background-color .15s; }
+.folio .button:hover { background: #000; }
+.folio .button svg { width: 16px; height: 16px; transition: transform .2s var(--ease-out); }
+.folio .button:hover svg { transform: translateX(2px); }
+.folio .button-quiet { display: inline-flex; align-items: center; gap: 6px; padding: 11px 6px; font-family: var(--sans); font-size: 15px; font-weight: 500; color: var(--ink-2); }
+.folio .button-quiet:hover { color: var(--ink); }
+
+/* ---------- 14. SVG animations ------------------------------------------- */
+/* draw a path on: give the <path> pathLength="1" and this class */
+.folio .draw-on { stroke-dasharray: 1; stroke-dashoffset: 1; animation: folio-draw 1.1s var(--ease-inout) forwards; }
+/* fade an area in after the line has mostly drawn */
+.folio .gain-in { opacity: 0; animation: folio-fade .6s .9s forwards; }
+/* pop a marker in; stagger with style="animation-delay: Nms" */
+.folio .pop-in { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; animation: folio-pop .42s var(--ease-pop) forwards; }
+.folio .fade-in { opacity: 0; animation: folio-fade .4s var(--ease-out) forwards; }
+/* data marks morph smoothly when filters change */
+.folio .morph { transition: d .4s ease; }
+.folio .mark { transition: fill .2s ease, stroke .2s ease, opacity .2s ease; }
+@keyframes folio-draw { to { stroke-dashoffset: 0; } }
+@keyframes folio-fade { to { opacity: 1; } }
+@keyframes folio-pop { 0% { opacity: 0; transform: scale(.4); } 100% { opacity: 1; transform: scale(1); } }
+
+/* ---------- 15. Responsive + reduced motion ------------------------------ */
+@media (max-width: 640px) {
+  .folio .prose > p, .folio .prose li { font-size: 18.5px; line-height: 1.66; }
+  .folio .prose h2 { margin-top: 64px; font-size: 28px; }
+  .folio .display { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .folio .draw-on, .folio .gain-in, .folio .pop-in, .folio .fade-in { opacity: 1; stroke-dashoffset: 0; animation: none; }
+  .folio .seg button, .folio .chip, .folio .morph, .folio .mark { transition: none; }
+}
+
+</style>
+<style>
+  body { margin: 0; }
+  @font-face { font-family: "ABC Diatype"; src: url("/abc-diatype-medium.woff2") format("woff2"), url("/abc-diatype-medium.otf") format("opentype"); font-weight: 500; font-style: normal; font-display: swap; }
+  .site-head, .site-nav { box-sizing: border-box; max-width: 980px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+  html { scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: rgba(0,0,0,.1) transparent; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background-color: rgba(0,0,0,.1); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background-color: rgba(0,0,0,.18); }
+  .site-head { padding-top: 48px; padding-bottom: 19px; }
+  .site-logo { display: inline-block; }
+  .site-logo img { display: block; height: 32px; width: auto; opacity: .9; transition: opacity .2s; }
+  .site-logo:hover img { opacity: 1; }
+  .site-nav { display: flex; gap: 2px; padding-top: 16px; font-family: "ABC Diatype", ui-sans-serif, system-ui, sans-serif; }
+  .site-nav a { position: relative; padding: 6px 16px; font-size: .95rem; line-height: 1.5; border-radius: 8px; color: #6b7280; text-decoration: none; transition: color .3s; }
+  .site-nav a:hover { color: #374151; }
+  .site-nav a::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 6px; height: 1px; border-radius: 9999px; background: rgb(156 163 175 / .3); }
+  .site-nav a[aria-current="page"] { color: #111827; font-weight: 500; background: #f3f4f6; }
+  .site-nav a[aria-current="page"]::after { display: none; }
+  @media (max-width: 639px) { .site-nav a { padding: 6px 12px; } .site-nav a::after { left: 12px; right: 12px; } }
+  .folio article > .header { margin-top: 24px; }
+  .folio .row-name { font: 500 13.5px var(--sans); fill: var(--ink); }
+  .folio .row-sub { font: 400 11.5px var(--sans); fill: var(--ink-3); }
+  .folio .lane-tag { font: 400 11.5px var(--mono); fill: var(--ink-3); }
+  .folio .group-label { font: 600 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; fill: var(--ink-3); }
+  .folio .big-verdict { font: 600 15px var(--sans); }
+  .folio .eq-gloss { display:block; font: 14px/1.5 var(--sans); color: var(--ink-3); margin-top: 6px; }
+  .folio .seg-wrap { display:flex; flex-direction:column; gap:6px; }
+</style>
+</head>
+<body>
+<div class="folio">
+
+  <!-- Same header and nav as the rest of haseebarshad.me, at the same position -->
+  <header class="site-head">
+    <a class="site-logo" href="/" aria-label="Haseeb Arshad, home"><img src="/logo.png" alt="" width="480" height="425"></a>
+  </header>
+  <nav class="site-nav" aria-label="Primary">
+    <a href="/work" aria-current="page">Work</a>
+    <a href="/reading">Blogs</a>
+    <a href="/connect">Connect</a>
+    <a href="/now">Now</a>
+    <a href="/resume">CV</a>
+  </nav>
+
+  <article>
+    <div class="header">
+      <h1 class="title">How I built the Lead Truth Engine</h1>
+      <p class="dek">At Summon Electronics, one buyer showed up in four sales tools as four strangers. This is the system I built to turn their clicks, visits, replies and quote requests into one person, one honest score and one alert a salesperson can act on, and the engineering that makes it safe to automate.</p>
+      <div class="byline"><span>Haseeb Arshad</span><span>Case study · Summon Electronics</span><span>16 min read · 6 figures</span></div>
+    </div>
+
+    <!-- ===== Hero: four strangers, one buyer ===== -->
+    <figure class="figure flush-top">
+      <div class="hero-bar">
+        <p class="key">
+          <span><span class="key-dot" style="background:#26282e"></span>Something the buyer did</span>
+          <span><span class="key-dot" style="background:#fff;box-shadow:inset 0 0 0 1.5px #9fa1a8"></span>Something we did to them</span>
+          <span><span class="key-dot" style="background:var(--accent)"></span>Intent score</span>
+        </p>
+        <button type="button" class="toggle" id="hero-toggle" aria-pressed="false" data-off="Match them to one person" data-on="Show them as four tools see them"><span class="toggle-dot"></span><span data-label>Match them to one person</span></button>
+      </div>
+      <div class="panel"><div id="hero"></div></div>
+      <figcaption class="caption">Two weeks of one buyer, as each tool records it. Apart, they are four unrelated leads and nobody can rank them. Press the button: matched to one person, the same events become a single timeline, and a score that ignores our own outreach climbs into hot on the day they ask for a quote. The buyer and the weights here are illustrative.</figcaption>
+    </figure>
+
+    <div class="prose">
+      <p class="lede">Summon Electronics sells electronic components. Most deals start with an RFQ, a request for quote: a buyer lists part numbers and quantities and asks for a price. Every RFQ costs a salesperson real time, so the question they ask first is simple. Is this buyer serious? When I started on this, answering it took two to three days per lead, sometimes a week.<sup class="ref">1</sup>
+        <span class="sidenote" role="note"><span class="n">1</span>That figure is the sales team’s own account of the old process, not a measurement. Nothing timed a lead before and after, so I quote it as they told it.</span>
+      </p>
+      <p>The answer was already sitting in our tools. It just wasn’t in one place. Email outreach ran through Apollo, LinkedIn outreach through HeyReach, buyers browsed the website, and deals lived in the CRM. Each of those tools has its own idea of who a person is:</p>
+      <ul>
+        <li><strong>Apollo</strong> knows an email address.</li>
+        <li><strong>HeyReach</strong> knows a LinkedIn profile.</li>
+        <li><strong>The website</strong> knows an anonymous browser ID, until someone types an email at checkout.</li>
+        <li><strong>Calls and RFQs</strong> know an email and a phone number.</li>
+      </ul>
+      <p>So one buyer who opened our email, accepted a LinkedIn request, searched three part numbers and started a checkout arrived as four unrelated leads. The figure at the top of this page is that buyer. Nothing joined their activity, nothing ranked it, and nobody could say which campaign had brought them in.</p>
+      <p>The Lead Truth Engine is the system I built to fix that, as the only engineer on it, from the website tracking to the sales alerts. Its whole job fits in one line. For every event that arrives, it works out which real person <span class="v">p</span> it belongs to, adds the event to that person’s timeline, and updates their intent score <span class="v">s</span>:</p>
+      <p class="display"><span class="v">s</span>&thinsp;←&thinsp;fade(<span class="v">s</span>, time since last activity) + <span class="v">w</span>(kind) / (1 + <span class="v">c</span>·<span class="v">n</span>)
+        <span class="sub">The old score fades first. Then the event adds its weight <span class="v">w</span>, which depends on what kind of thing the buyer did and shrinks each time the same kind repeats (<span class="v">n</span> times so far). Anything we sent them has <span class="v">w</span> = 0.</span></p>
+      <p>Each piece of that line turned out to be its own problem. Knowing who <span class="v">p</span> is, when two events about the same buyer arrive in the same instant, is the hardest one. Choosing what counts for <span class="v">w</span> decides whether the score means anything. And because the output reaches real people, as alerts, CRM records and outreach, every step needed a way to fail without hurting anyone. This page goes through them in order.</p>
+
+      <h2><span class="section-no">1</span>The system in one picture</h2>
+      <p>Figure 1 is the path one event takes. Read it top to bottom: an event comes in from a source, gets accepted and queued, is matched to a person, changes their score, and the score change is what triggers anything a salesperson sees. The orange path is the one that ends in an alert.</p>
+    </div>
+
+    <!-- ===== Figure 1: pipeline ===== -->
+    <figure class="figure">
+      <div class="panel"><div id="fig1"></div></div>
+      <figcaption class="caption"><b>Figure 1.</b>The life of one event. Every source enters through the same door, and nothing downstream acts on an event until it belongs to a person. The dashed box is where a person can step in.</figcaption>
+    </figure>
+
+    <div class="prose">
+      <p>The engine is a NestJS service written in TypeScript, on PostgreSQL, with Redis and BullMQ for its queues. The sales platform it feeds runs on MySQL. Four parts of Figure 1 are worth a closer look before the hard parts.</p>
+      <h3>Capture</h3>
+      <p>Website events come from tracking I set up through the tag manager: page views, part searches, stock checks, items added to a cart, checkouts started and RFQ forms. Links in our outreach carry tracking, so a landing on the site can be tied back to the person and campaign it was sent to. Apollo and HeyReach report activity by webhook, and HeyReach is also read on a schedule so a webhook that never arrived is picked up later instead of lost. Call outcomes come from the sales team and can be corrected after the fact.</p>
+      <p>Every source has its own API key, and each key is allowed to claim only its own source. A key that sends another source’s events is refused and logged, so one integration can’t pose as another.</p>
+      <h3>Ingest</h3>
+      <p>The front door does one thing: put the event on a queue and answer “accepted”. If the queue can’t take it quickly, it answers “try again” instead of hanging, so a slow Redis never becomes a pile of stuck requests on the website.</p>
+      <p>Each queued job gets an ID built from the site, the source and the source’s own event ID. A provider that resends an event, or a sync that rereads the same campaign, produces the same ID and is skipped, and a unique key in the database is the final guard. Failed jobs retry with growing gaps, are kept rather than dropped, and are checked on a schedule. I sized the workers against the database’s connection pool after long batches started losing their queue locks and getting reported as stalled.</p>
+      <h3>Act</h3>
+      <p>When a buyer’s temperature changes (cold, warm or hot), the engine emits a signal. Listeners turn signals into sales alerts, promotion decisions and CRM writes, and every action it attempts is logged with its retry state. Nothing on the right of Figure 1 reads raw events; it only reacts to a person whose score moved.</p>
+
+      <h2><span class="section-no">2</span>One buyer, one record</h2>
+      <p>Matching identity on every event, rather than in a nightly batch, is what makes the rest safe to automate. An alert or a CRM write always refers to a person who is already settled. It is also the hardest correctness problem in the system, because two events about the same buyer can arrive in the same instant and still have to end as one record.</p>
+      <p>To stop two workers matching at once, each one takes a lock first. The engine uses PostgreSQL advisory locks: named locks that live only for the length of one database transaction. The obvious design sorts an event’s identifiers and locks the first one. Figure 2 shows why that is wrong. Two events share an email address but come from different browsers. Choose a strategy and watch what each worker does.</p>
+    </div>
+
+    <!-- ===== Figure 2: lock race ===== -->
+    <figure class="figure">
+      <div class="panel">
+        <div class="controls">
+          <div class="seg-wrap">
+            <span class="control-label">Each worker locks</span>
+            <div class="seg" id="f2-seg" role="group" aria-label="Each worker locks">
+              <button type="button" data-value="first" aria-pressed="true">Only its first identifier</button>
+              <button type="button" data-value="all" aria-pressed="false">Every identifier, in order</button>
+            </div>
+          </div>
+        </div>
+        <div id="fig2"></div>
+        <p class="fig-note" id="f2-note" aria-live="polite"></p>
+      </div>
+      <figcaption class="caption"><b>Figure 2.</b>Two workers handling two events for the same buyer at the same moment. Each identifier is turned into a number, and the numbers set the order locks are taken in. Locking only the first lets both workers run side by side and each create a person. Locking all of them makes the second worker wait for the shared email.</figcaption>
+    </figure>
+
+    <div class="prose">
+      <p>With only the first lock, nothing raises an error. The duplicate shows up later, as a buyer whose score is split in two and two salespeople who both think the buyer is theirs. That is the worst kind of bug: correct when you test it alone, wrong only when traffic is real.</p>
+      <p>Locking every identifier fixes the race and brings a different risk, deadlock: two workers that each hold one lock the other needs, waiting forever. The fix is a single global order. Every identifier is turned into a number, duplicates are dropped, the numbers are sorted, and locks are always taken from smallest to largest. Two workers that need overlapping locks then approach them from the same direction, so one simply waits for the other. The number of identifiers a single person can collect is capped, so one bad record can’t grow without limit.</p>
+      <h3>Merges that can be undone</h3>
+      <p>Sometimes two records turn out to be one person, for instance when an anonymous browser finally types an email we already know. The engine merges them, and a merge never deletes anything. The older record survives, the merge is written to a history, and an operator can reverse it, which is recorded too and rebuilds the score. Operators can also merge two records by hand into the one they choose.</p>
+      <h3>Across two databases</h3>
+      <p>The person lives in PostgreSQL, but the commercial records that point at them live in MySQL, and no transaction can span both. A merge on that side can’t be all-or-nothing, so I made it durable instead. It is written as a journal and applied on the MySQL side in a transaction, and the journal records the previous value of every row it rewrites.<sup class="ref">2</sup> Applying it twice changes nothing, a run that dies partway picks up where it stopped, and undoing it restores exactly what was there instead of guessing. That is what makes automatic merging defensible: any decision the engine makes about who someone is can be taken back cleanly.
+        <span class="sidenote" role="note"><span class="n">2</span>This is the standard answer when two stores can’t share a transaction: record the intent durably on one side, apply it idempotently on the other, and keep enough to reverse it. The previous value per row is the part that makes the undo exact.</span>
+      </p>
+
+      <h2><span class="section-no">3</span>A score a campaign can’t game</h2>
+      <p>Before an event is scored, it is sorted into a kind: browsing, research (searching for a part, checking stock), commercial (carts, checkouts, RFQs, quote requests), engagement (opening, clicking, replying), call outcomes, and cooling signals. Light kinds carry little weight. Commercial ones carry a lot.</p>
+      <p>The rule I would defend hardest is the one in the line at the top: anything we did to the buyer scores zero. Sending an email, sending a LinkedIn request, even having that request accepted, all of it is recorded for attribution and none of it moves the score. Figure 3 shows what happens if you let it.</p>
+    </div>
+
+    <!-- ===== Figure 3: outreach scores zero ===== -->
+    <figure class="figure">
+      <div class="panel">
+        <div class="controls">
+          <div class="seg-wrap">
+            <span class="control-label">Messages we send</span>
+            <div class="seg" id="f3-seg" role="group" aria-label="Messages we send">
+              <button type="button" data-value="zero" aria-pressed="true">Score zero</button>
+              <button type="button" data-value="count" aria-pressed="false">Count as interest</button>
+            </div>
+          </div>
+        </div>
+        <div id="fig3"></div>
+        <p class="legend"><span class="k-ours"></span> a buyer who clicked, searched, replied and asked for a quote<span class="k-circle" style="background:#26282e"></span> a buyer who ignored all ten of our messages</p>
+        <p class="fig-note" id="f3-note" aria-live="polite"></p>
+      </div>
+      <figcaption class="caption"><b>Figure 3.</b>Two buyers’ intent scores over two weeks, with the warm and hot lines a salesperson works from. Let our own messages count and the buyer who never answered drifts up toward warm on volume alone. Score them as zero and that line stays flat, so the only way up is something the buyer did. Weights are illustrative.</figcaption>
+    </figure>
+
+    <div class="prose">
+      <p>If outreach counted, a campaign would manufacture its own evidence: send more, and the leads look hotter. Worse, the heaviest-messaged buyers would float to the top of the sales queue, which is the opposite of what a salesperson needs. The rest of the scoring rules follow from the same idea, that the score should only move when the buyer does something:</p>
+      <ul>
+        <li><strong>It fades.</strong> After a grace period the score decays, down to a floor, so an old burst of interest cools without being forgotten.</li>
+        <li><strong>Repetition earns less.</strong> The tenth page view counts for less than the first, and the same part searched again in a short window counts once. A buyer refreshing a page isn’t mistaken for a buyer who is shopping.</li>
+        <li><strong>Counted exactly once.</strong> Scoring an event and recording that it was scored happen in the same transaction. If the score write fails, the event isn’t marked done, so it is scored again instead of silently lost.</li>
+        <li><strong>Per storefront and overall.</strong> Each person has a score for each site they use and one for the whole relationship.</li>
+        <li><strong>Rebuildable.</strong> Every score is stamped with the version of the rules that produced it. When the rules change, stale scores can be found and rebuilt from the timeline, hot and warm buyers first, because those are the ones sales is looking at.</li>
+      </ul>
+      <p>That last point is why the timeline is append-only. The score is never the source of truth; it is a view of the timeline, and any view can be recomputed. I chose this over the CRM’s built-in lead scoring, which could see neither website behaviour nor what happened in Apollo and HeyReach.</p>
+
+      <h2><span class="section-no">4</span>Closing the loop with Apollo and HeyReach</h2>
+      <p>Outreach tools are good at sending and poor at telling you what happened next. At first, LinkedIn replies and accepted requests never reached the engine at all, so a buyer who wrote back looked exactly as cold as one who ignored us. Five pieces fixed that.</p>
+      <ul>
+        <li><strong>Replies come home.</strong> A HeyReach sync reads every campaign’s lead statuses and sends each change through the same front door as a website event: queue, identity, score, signals. Each change gets an ID built from the campaign, the profile and the status, so a full re-read can run any time, needs no bookmark, and never counts anything twice.</li>
+        <li><strong>Every campaign is attributed.</strong> Campaigns register themselves the first time a sync meets them, and channels with nothing to discover automatically, like Apollo sequences and call lists, can be registered by hand. Names and owners a person has edited are never overwritten by a sync, and a bookkeeping failure never stops one.</li>
+        <li><strong>Only our leads count.</strong> A provider’s record joins the engine only through our own storefront domains or markers the engine added when it created that lead. A matching name or company on LinkedIn is never enough to call two people the same.</li>
+        <li><strong>Do-not-work flags that hold.</strong> When a lead is handed to sales, a per-channel “do not work” record is written on our side no matter what, so the call queue respects it even when Apollo’s or HeyReach’s own suppression call failed. A salesperson can deliberately switch a channel back on, and that override is logged.</li>
+        <li><strong>No duplicate CRM records.</strong> Before creating a lead in Zoho CRM, the engine searches leads, contacts and accounts by email and by company domain. If the search can’t give a clear answer, it stops instead of creating. A short delay is cheaper than a duplicate sitting on top of an account executive’s own record. A lead that is created arrives with its score, temperature, reason and recent activity on the record.</li>
+      </ul>
+
+      <h2><span class="section-no">5</span>Alerts worth reading</h2>
+      <p>The alerts are the part salespeople actually see: when a lead clicks through from Apollo or HeyReach, or crosses into hot, a message lands in the sales team’s chat channel saying who it is and what they did. The first version sent one message per tracked-link hit, and the sales channel said it was full of duplicates. They were right.</p>
+      <p>Looking at real traffic, one lead produced two hits three milliseconds apart: the browser fetching the link ahead of time, then the real page. Several produced a second hit a minute or so later, from the back button. Apollo was worse. One contact produced three clicks inside five seconds, which is a mail scanner checking the link, not three decisions. Figure 4 has a lead like that. Move the slider to choose how close two hits have to be to count as the same visit.</p>
+    </div>
+
+    <!-- ===== Figure 4: visit grouping ===== -->
+    <figure class="figure">
+      <div class="panel">
+        <div class="controls">
+          <div style="min-width:280px">
+            <label class="control-label" for="f4-w">Treat hits closer than this as one visit: <span id="f4-w-v" style="font-weight:600;color:var(--ink)">nothing</span></label>
+            <input id="f4-w" class="range" type="range" min="0" max="6" step="1" value="0">
+          </div>
+        </div>
+        <div id="fig4"></div>
+        <p class="legend"><span class="k-ours"></span> announced to the sales channel<span class="k-circle" style="background:#fff;box-shadow:inset 0 0 0 1.5px #c6c3bb"></span> stored as evidence, not announced</p>
+        <p class="fig-note" id="f4-note" aria-live="polite"></p>
+      </div>
+      <figcaption class="caption"><b>Figure 4.</b>Seven hits from one lead, each placed by how long after the previous hit it came, on a log scale. Every hit is kept either way; the slider only decides which ones interrupt a person. The gaps match what I saw in real traffic; the lead is illustrative.</figcaption>
+    </figure>
+
+    <div class="prose">
+      <p>Now hits inside a session window are grouped into one visit and stored without a message. Every alert also says which visit this is, when the previous one was, how many visits and page loads this lead has made so far, and, if delivery ran late, how late. That last line mattered more than I expected. Alerts sometimes reached the channel minutes after the visit, which made visits that were in the right order look shuffled. Saying “sent 6 minutes after the visit” turns a confusing alert into an explained one.</p>
+      <p>Two concurrency details keep the alerts honest. Two hits from the same lead can be processed at the same time, so alert jobs are lined up one at a time per lead; that lets the “is this the same visit?” check see its sibling instead of racing past it. And the hot-lead alert does its check-and-claim under a lock, so two scoring workers can never both announce the same buyer turning hot. If a lead’s profile data isn’t ready when an alert fires, the alert falls back to exact identity matches and still goes out. It never guesses who someone is from a name.</p>
+
+      <h2><span class="section-no">6</span>Guardrails before anything reaches a buyer</h2>
+      <p>The engine can send through Apollo and HeyReach and write to the CRM. A bug in a system like that isn’t a broken page; it is a message to a customer. So every path to a real person passes through two gates.</p>
+    </div>
+
+    <div class="prose">
+      <dl class="facts">
+        <dt>Safety switch</dt><dd>One switch, on by default and checked by every service that can contact someone. While it is on, only approved test addresses can reach Apollo, HeyReach or the CRM. It replaced a separate “is this a test user?” check in each service.</dd>
+        <dt>Promotion gate</dt><dd>Before a lead is handed to sales in the CRM, the gate checks the rules, suppression on every channel, duplicates and internal traffic, which never promotes. It can route a decision to a human review queue instead, and items left waiting too long raise their own alert.</dd>
+        <dt>Replay</dt><dd>Any past promotion decision can be replayed against today’s rules to see what would happen now, so a rule change can be checked before it is trusted.</dd>
+        <dt>Readiness</dt><dd>Promotion reports itself as parked, ready or active, with a list of anything that isn’t configured yet. It writes to the CRM inside limits we set deliberately.</dd>
+        <dt class="ours">Internal traffic</dt><dd class="ours">Staff, company domains and test data are flagged the moment they arrive, so they can never become a lead.</dd>
+      </dl>
+    </div>
+
+    <div class="prose">
+      <p>The same instinct shows up in smaller places. Destination URLs were stripped from stored click alerts once I realised they didn’t need to be kept. The sales dashboard names any data source that failed instead of quietly showing zero: with every source cut off on a local preview, it still answers in 15 ms and lists each one that is down. “No activity” and “we couldn’t check” should never look the same to a salesperson.</p>
+
+      <h2><span class="section-no">7</span>Making it fast</h2>
+      <p>The engine runs on shared infrastructure, so a slow query here is everyone’s slowdown. Two reads were the worst offenders, and Figure 5 shows both before and after.</p>
+    </div>
+
+    <!-- ===== Figure 5: speedups ===== -->
+    <figure class="figure">
+      <div class="panel">
+        <div id="fig5"></div>
+        <p class="legend"><span class="k-square" style="background:#9fa1a8"></span> before&ensp;<span class="k-ours"></span> after</p>
+        <p class="fig-note" aria-live="polite"><strong>17,609 ms → 294 ms</strong> for the join, about 60× faster. <strong>1,092 ms → 91 ms</strong> for the dashboard read, 12× faster. <span class="accent">Both measured on the live system, and measured again after the change.</span></p>
+      </div>
+      <figcaption class="caption"><b>Figure 5.</b>Query time before and after each fix, on a log scale, so each gridline is ten times the last. Neither fix added hardware. Both came from reading the query plan and finding work the database didn’t need to do.</figcaption>
+    </figure>
+
+    <div class="prose">
+      <h3>A conversion that quietly switched off an index</h3>
+      <p>The join that ties a tracked link to the activity it produced was the slowest read in the platform, and the join itself wasn’t the problem. Its key columns had been created with two different collations, the rules a database uses to compare text, so comparing them directly is refused. The original code wrapped both sides in a conversion to make the comparison legal.<sup class="ref">3</sup>
+        <span class="sidenote" role="note"><span class="n">3</span>A column wrapped in a function can’t use an index on that column, because the index is sorted by the raw value, not the converted one. Database people call such a condition non-sargable.</span>
+      </p>
+      <p>That conversion also stopped the database from using its unique index, so on every read it scanned the whole link table and hash-joined it. The answer was correct the entire time, and nothing in the code hinted at a full scan. Making the collations match made the conversion unnecessary, and removing it turned the join back into a single-row index lookup: 17.6 seconds to 294 milliseconds. The conversion stays on the columns the query returns, which a union still needs to agree on. Those play no part in choosing an index, so there it costs nothing.</p>
+      <h3>A decision moved from read time to write time</h3>
+      <p>A dashboard read decided whether imported provider activity counted by searching each event’s full stored provider reply, row by row, on every request. The number that changed my mind wasn’t the 1,092 ms. It was that the check, which cost about a second, excluded none of the rows it examined. I moved the decision to the moment the activity is written, stored the answer, and added an index carrying everything the query reads. It went to 91 ms and no longer touches the stored replies at all.</p>
+      <h3>A cache that needed a third state</h3>
+      <p>The sales dashboard serves a cached answer and refreshes it in the background, which is right for an expensive read. That pattern knows “fresh” and “stale”; it also needed “failing”. Without it, a refresh that could never finish was restarted by the very next request, and a dashboard that polls every few seconds turned that into a permanent retry storm. Sampling the shared database once a second for about five minutes, one doomed query was running in 71% of the samples and finished only a handful of times.<sup class="ref">4</sup> Failed refreshes now back off, dashboard refreshes share one process-wide budget, and the engine’s own event and scoring work never waits behind them.
+        <span class="sidenote" role="note"><span class="n">4</span>237 of 334 one-second samples. Backing off bounds what a query that can’t complete is allowed to cost; it is a guard, and the query itself is a separate piece of work.</span>
+      </p>
+
+      <h2><span class="section-no">8</span>What changed for sales</h2>
+      <p>A salesperson working a lead can now see what used to be invisible: how long the buyer spent on the site, which of our links they opened, what they searched for after landing, which campaign brought them in, and whether they replied anywhere. The ranked queue puts the buyers who are doing things at the top, and the alerts arrive while they are still on the site.</p>
+      <p>The team’s own estimate is that a lead which used to take two to three days now takes a few hours when it flows through the system.<sup class="ref">5</sup> The less visible change is trust. Every number a salesperson sees can be traced back to the events that produced it, every merge can be undone, and nothing reaches a customer without passing two gates.
+        <span class="sidenote" role="note"><span class="n">5</span>Reported by the team, as in note 1. The measured numbers on this page are in the appendix with how each was taken.</span>
+      </p>
+
+      <h2><span class="section-no">9</span>What it taught me</h2>
+      <p>Most of the work in a system like this isn’t the scoring formula. It is deciding, again and again, what the system is allowed to believe: that two events are the same person, that a click was a decision, that a buyer is interested, that it is safe to write to the CRM. Each of those beliefs got a rule, a record of why, and a way to take it back.</p>
+      <p>If you are building something similar on top of your own sales tools, I’m happy to compare notes.</p>
+
+      <div class="end-card">
+        <p class="ec-title">See the rest of my work.</p>
+        <p class="ec-body">Other systems I have designed and built, from sales infrastructure to AI agents.</p>
+        <div class="ec-actions">
+          <a class="button" href="/work">All work <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="button-quiet" href="/connect">Get in touch</a>
+        </div>
+      </div>
+
+      <h2 id="tables"><span class="section-no">Appendix</span>The numbers</h2>
+      <h3>Table 1. Measured results</h3>
+    </div>
+    <div class="figure" style="margin-top:24px">
+      <div class="table-wrap"><table class="table" id="t1"></table></div>
+      <p class="caption">“Live system” means measured against production and measured again after the change. The time to work a lead is the team’s estimate, not a measurement.</p>
+    </div>
+    <div class="prose"><h3>Table 2. What I built</h3></div>
+    <div class="figure" style="margin-top:24px">
+      <div class="table-wrap"><table class="table" id="t2"></table></div>
+      <p class="caption">No code, schema, table names, scoring weights or tuning values are published here. The scoring rules are described by their shape, not their numbers, and no real buyer appears in any figure.</p>
+    </div>
+  </article>
+
+  <footer class="footer"><span>© 2026 Haseeb Arshad</span><span><a href="/work">All work</a> · <a href="/">haseebarshad.me</a></span></footer>
+</div>
+
+<script>
+/* ==========================================================================
+   FOLIO figure kit — zero-dependency vanilla JS for interactive essay figures.
+   Exposes window.Folio with:
+     scales      linear(), log(), logTicks()
+     formatters  fmt.time(), fmt.money(), fmt.num(), fmt.pct(), fmt.ratio()
+     motion      tween(), onVisible(), reducedMotion()
+     controls    seg(), chips(), range(), toggle()
+     charts      scatter()     — log/linear scatter, Pareto frontier, hatched "nobody
+                                  reaches here" region, accent overlay that draws on
+                 numberLine()  — one-axis strip: ghosts, target ring, "ours" dot, reach band
+                 cube()        — rotating, draggable 3D canvas scatter (hero figure)
+                 sieve()       — 3D hero for a filtering process: dots fall through gates
+                 flow()        — box-and-arrow pipeline diagram with an accent path
+     tooltip()   dark tooltip positioned over a chart
+   Every chart reads colours from the CSS custom properties in folio.css.
+   ========================================================================== */
+(function () {
+  "use strict";
+  const NS = "http://www.w3.org/2000/svg";
+  const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- DOM helpers ---------- */
+  function svgEl(tag, attrs, parent) {
+    const n = document.createElementNS(NS, tag);
+    if (attrs) for (const k in attrs) {
+      if (attrs[k] == null) continue;
+      if (k === "text") n.textContent = attrs[k];
+      else if (k === "style" && typeof attrs[k] === "object") Object.assign(n.style, attrs[k]);
+      else n.setAttribute(k, attrs[k]);
+    }
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  let uid = 0;
+  const nextId = (p) => `${p}-${++uid}`;
+
+  /* ---------- Scales ---------- */
+  function linear([d0, d1], [r0, r1]) {
+    const f = (v) => r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
+    f.invert = (p) => d0 + ((p - r0) / (r1 - r0)) * (d1 - d0);
+    f.domain = [d0, d1]; f.range = [r0, r1];
+    return f;
+  }
+  function log([d0, d1], [r0, r1]) {
+    const a = Math.log10(d0), b = Math.log10(d1);
+    const f = (v) => r0 + ((Math.log10(v) - a) / (b - a)) * (r1 - r0);
+    f.invert = (p) => Math.pow(10, a + ((p - r0) / (r1 - r0)) * (b - a));
+    f.domain = [d0, d1]; f.range = [r0, r1];
+    return f;
+  }
+  /* one tick per decade between min and max */
+  function logTicks(min, max, format) {
+    const out = [];
+    for (let e = Math.ceil(Math.log10(min) - 1e-9); e <= Math.floor(Math.log10(max) + 1e-9); e++) {
+      const v = Math.pow(10, e);
+      out.push({ v, label: format ? format(v) : String(v) });
+    }
+    return out;
+  }
+
+  /* ---------- Formatters (thin spaces between number and unit, like the original) ---------- */
+  const trim = (n) => {
+    const s = n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n.toFixed(2);
+    return s.replace(/\.0+$/, "").replace(/(\.\d*?)0+$/, "$1");
+  };
+  const fmt = {
+    /* seconds -> "30 µs", "2 ms", "1.5 s", "4 min", "12 h" */
+    time(s) {
+      if (s < 1e-6) return `${trim(s * 1e9)} ns`;
+      if (s < 1e-3) return `${trim(s * 1e6)} µs`;
+      if (s < 1) return `${trim(s * 1e3)} ms`;
+      if (s < 60) return `${trim(s)} s`;
+      if (s < 3600) return `${trim(s / 60)} min`;
+      return `${trim(s / 3600)} h`;
+    },
+    money(v) {
+      if (v >= 1) return `$${trim(v)}`;
+      const digits = Math.max(2, -Math.floor(Math.log10(v)) + 1);
+      return `$${v.toFixed(digits).replace(/(\.\d*?[1-9])0+$/, "$1")}`;
+    },
+    num(v) { return v.toLocaleString("en-US", { maximumFractionDigits: 2 }); },
+    pct(v) { return `${Math.round(v * 100)}%`; },
+    /* ratio of ours/theirs where lower is better -> "16× faster" / "1.3× slower" / "same" */
+    ratio(ours, theirs, better = "faster", worse = "slower", tol = 0.25) {
+      const r = theirs / ours;
+      if (Math.abs(r - 1) <= tol) return { text: "same", cls: "same" };
+      if (r > 1) return { text: `${r >= 10 ? Math.round(r) : r.toFixed(1)}× ${better}`, cls: "good" };
+      const q = 1 / r;
+      return { text: `${q >= 10 ? Math.round(q) : q.toFixed(1)}× ${worse}`, cls: "bad" };
+    },
+  };
+
+  /* ---------- Motion ---------- */
+  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+  /* tween numbers (or arrays of numbers); returns a cancel fn */
+  function tween(from, to, ms, onUpdate, ease = easeOutCubic) {
+    const arr = Array.isArray(from);
+    const a = arr ? from : [from], b = arr ? to : [to];
+    if (reducedMotion() || ms <= 0) { onUpdate(arr ? b : b[0]); return () => {}; }
+    let raf = 0; const t0 = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / ms), e = ease(t);
+      const v = a.map((x, i) => x + (b[i] - x) * e);
+      onUpdate(arr ? v : v[0]);
+      if (t < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }
+  /* run cb once when el scrolls into view (used to trigger draw-on animations) */
+  function onVisible(el, cb, threshold = 0.35) {
+    if (!("IntersectionObserver" in window)) { cb(); return; }
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { io.disconnect(); cb(); }
+    }, { threshold });
+    io.observe(el);
+  }
+
+  /* ---------- Controls ---------- */
+  /* segmented control / chips: buttons with data-value inside root; one pressed at a time */
+  function seg(root, onChange) {
+    const buttons = [...root.querySelectorAll("button")];
+    const api = {
+      get value() { const b = buttons.find((x) => x.getAttribute("aria-pressed") === "true"); return b && b.dataset.value; },
+      set(value, silent) {
+        buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === String(value))));
+        if (!silent && onChange) onChange(String(value));
+      },
+    };
+    buttons.forEach((b) => b.addEventListener("click", () => api.set(b.dataset.value)));
+    return api;
+  }
+  const chips = seg;
+  /* range: keeps the accent fill (--fill) in sync with the thumb */
+  function range(input, onChange) {
+    const sync = () => {
+      const min = +input.min || 0, max = +input.max || 100;
+      input.style.setProperty("--fill", `${((+input.value - min) / (max - min)) * 100}%`);
+    };
+    input.addEventListener("input", () => { sync(); onChange && onChange(+input.value); });
+    sync();
+    return { get value() { return +input.value; }, set(v) { input.value = v; sync(); onChange && onChange(+v); } };
+  }
+  /* pill toggle: flips aria-pressed and swaps label text between data-off / data-on */
+  function toggle(btn, onChange) {
+    const label = btn.querySelector("[data-label]") || btn;
+    btn.addEventListener("click", () => {
+      const on = btn.getAttribute("aria-pressed") !== "true";
+      btn.setAttribute("aria-pressed", String(on));
+      if (btn.dataset.on && btn.dataset.off) label.textContent = on ? btn.dataset.on : btn.dataset.off;
+      onChange && onChange(on);
+    });
+    return { get on() { return btn.getAttribute("aria-pressed") === "true"; } };
+  }
+
+  /* ---------- Tooltip ---------- */
+  function tooltip(container) {
+    const tip = document.createElement("div");
+    tip.className = "tooltip"; tip.setAttribute("role", "status");
+    container.appendChild(tip);
+    return {
+      /* x,y in container pixels (top-centre of the mark) */
+      show(x, y, html) { tip.innerHTML = html; tip.style.left = `${x}px`; tip.style.top = `${y}px`; tip.classList.add("on"); },
+      hide() { tip.classList.remove("on"); },
+    };
+  }
+  /* svg user units -> container pixels */
+  function toPx(svg, container, x, y) {
+    const sr = svg.getBoundingClientRect(), cr = container.getBoundingClientRect();
+    const vb = svg.viewBox.baseVal, k = sr.width / vb.width;
+    return { x: sr.left - cr.left + x * k, y: sr.top - cr.top + y * k };
+  }
+
+  /* ---------- Shared axis drawing ---------- */
+  function makeScale(axis, r0, r1) { return (axis.log ? log : linear)(axis.domain, [r0, r1]); }
+
+  /* ---------- Marks ---------- */
+  function mark(g, p, x, y, opts = {}) {
+    const dim = !!p.dim;
+    const fill = dim ? "var(--panel)" : p.color || "var(--dot)";
+    const stroke = dim ? "var(--dim)" : "var(--panel)";
+    const sw = dim ? 1.4 : 1.5;
+    if (p.shape === "square") {
+      const s = opts.size || 8.1;
+      return svgEl("rect", { x: x - s / 2, y: y - s / 2, width: s, height: s, rx: 1, fill, stroke, "stroke-width": sw, class: "mark" }, g);
+    }
+    return svgEl("circle", { cx: x, cy: y, r: opts.r || 4.5, fill, stroke, "stroke-width": sw, class: "mark" }, g);
+  }
+  function label(g, text, x, y, pos = "right", cls = "point-label", style) {
+    const o = { right: [10, 4, "start"], left: [-10, 4, "end"], top: [0, -10, "middle"], bottom: [0, 17, "middle"] }[pos] || [10, 4, "start"];
+    return svgEl("text", { x: x + o[0], y: y + o[1], "text-anchor": o[2], class: cls, style, text }, g);
+  }
+
+  /* staircase frontier through Pareto-optimal points (lower-left is better on both axes) */
+  function paretoSteps(pts) {
+    const s = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
+    const out = []; let best = Infinity;
+    for (const p of s) if (p.y < best) { out.push(p); best = p.y; }
+    return out; // in data space
+  }
+  /* screen-space staircase: drop at each x to its y, then run right to the next x */
+  function stepPath(steps, sx, sy, top, right) {
+    if (!steps.length) return "";
+    let d = `M ${sx(steps[0].x)} ${top}`;
+    steps.forEach((p, i) => {
+      d += ` L ${sx(p.x)} ${sy(p.y)}`;
+      const nx = i < steps.length - 1 ? sx(steps[i + 1].x) : right;
+      d += ` L ${nx} ${sy(p.y)}`;
+    });
+    return d;
+  }
+  const regionPath = (stair, left, top, right, bottom) =>
+    `M ${left} ${top} ${stair.replace(/^M/, "L")} L ${right} ${bottom} L ${left} ${bottom} Z`;
+
+  /* ==========================================================================
+     scatter(container, opts)
+     opts = {
+       width: 1040, height: 560, margin: {l:64, r:14, t:14, b:44},
+       x: { domain:[min,max], log:true, ticks:[{v,label}], title:"read latency →" },
+       y: { domain:[min,max], log:true, ticks:[{v,label}], title:"↑ $ per GB-month" },
+       points: [{ id, label, x, y, shape:"circle"|"square", pos:"right"|"left"|"top"|"bottom",
+                  dim:false, color, tip:"<b>Name</b><br><span class=mono>…</span>" }],
+       frontier: true,                 // staircase + hatch "nobody reaches here"
+       emptyLabel: "No product here",  // italic serif label inside the hatch
+       overlay: null | { points:[{label,x,y,pos}], area:true },  // the accent "ours" path
+       ariaLabel: "…",
+     }
+     returns { update(partialOpts), svg }
+     ========================================================================== */
+  function scatter(container, opts) {
+    let o = Object.assign({ width: 1040, height: 560, margin: { l: 64, r: 14, t: 14, b: 44 }, frontier: true, emptyLabel: null, overlay: null }, opts);
+    container.classList.add("chart");
+    const svg = svgEl("svg", { viewBox: `0 0 ${o.width} ${o.height}`, width: o.width, height: o.height, role: "img", "aria-label": o.ariaLabel || "" }, container);
+    const tip = tooltip(container);
+    const hatchId = nextId("hatch"), clipId = nextId("clip");
+    let frontierPath, hatchPath, overlayG, pointsG, emptyText, lastOverlayKey = null;
+
+    function build() {
+      svg.textContent = "";
+      svg.setAttribute("viewBox", `0 0 ${o.width} ${o.height}`);
+      svg.setAttribute("width", o.width); svg.setAttribute("height", o.height);
+      const { l, r, t, b } = o.margin;
+      const L = l, R = o.width - r, T = t, B = o.height - b;
+      const sx = makeScale(o.x, L, R), sy = makeScale(o.y, B, T);
+      const small = o.width < 560; // phone: thin the ticks, label only points marked keep:true
+      const thin = (ticks) => (small ? (ticks || []).filter((_, i, a) => i % 2 === 0 || i === a.length - 1) : ticks || []);
+      const defs = svgEl("defs", null, svg);
+      const pat = svgEl("pattern", { id: hatchId, patternUnits: "userSpaceOnUse", width: 7, height: 7, patternTransform: "rotate(45)" }, defs);
+      svgEl("line", { x1: 0, y1: 0, x2: 0, y2: 7, stroke: "var(--hatch)", "stroke-width": 1.3 }, pat);
+      svgEl("rect", { x: L, y: T, width: R - L, height: B - T }, svgEl("clipPath", { id: clipId }, defs));
+
+      // grid + ticks
+      for (const tk of o.y.ticks || []) {
+        const g = svgEl("g", null, svg), y = sy(tk.v);
+        svgEl("line", { x1: L, x2: R, y1: y, y2: y, stroke: "var(--grid)" }, g);
+        svgEl("text", { x: L - 8, y: y + 3.5, "text-anchor": "end", class: "tick", text: tk.label }, g);
+      }
+      for (const tk of thin(o.x.ticks)) {
+        const g = svgEl("g", null, svg), x = sx(tk.v);
+        svgEl("line", { x1: x, x2: x, y1: T, y2: B, stroke: "var(--grid)" }, g);
+        svgEl("text", { x, y: B + 17, "text-anchor": "middle", class: "tick", text: tk.label }, g);
+      }
+      // axes
+      svgEl("line", { x1: L, x2: R, y1: B, y2: B, stroke: "var(--axis)" }, svg);
+      svgEl("line", { x1: L, x2: L, y1: T, y2: B, stroke: "var(--axis)" }, svg);
+      if (o.x.title) svgEl("text", { x: R, y: o.height - 8, "text-anchor": "end", class: "axis-title", text: o.x.title }, svg);
+      if (o.y.title) svgEl("text", { x: L + 8, y: T + 14, class: "axis-title", text: o.y.title }, svg);
+
+      // frontier + hatch
+      const live = o.points.filter((p) => !p.dim);
+      const steps = paretoSteps(live);
+      const stair = stepPath(steps, sx, sy, T, R);
+      const clipG = svgEl("g", { "clip-path": `url(#${clipId})` }, svg);
+      if (o.frontier && stair) {
+        hatchPath = svgEl("path", { d: regionPath(stair, L, T, R, B), fill: `url(#${hatchId})`, class: "morph" }, clipG);
+        frontierPath = svgEl("path", { d: stair, fill: "none", stroke: "var(--ink-2)", "stroke-width": 1.2, "stroke-linejoin": "round", class: "morph" }, clipG);
+      }
+      if (o.emptyLabel) emptyText = svgEl("text", { x: L + 16, y: B - 18, class: "empty-label", text: o.emptyLabel }, svg);
+
+      // points
+      pointsG = svgEl("g", null, svg);
+      for (const p of o.points) {
+        const g = svgEl("g", null, pointsG), x = sx(p.x), y = sy(p.y);
+        mark(g, p, x, y);
+        if (p.label && !p.dim && (!small || p.keep)) label(g, p.label, x, y, p.pos);
+        const hit = svgEl("circle", { cx: x, cy: y, r: 12, fill: "transparent", style: { cursor: p.tip ? "pointer" : "default" } }, g);
+        if (p.tip) {
+          const show = () => { const q = toPx(svg, container, x, y - 6); tip.show(q.x, q.y, p.tip); };
+          hit.addEventListener("pointerenter", show);
+          hit.addEventListener("pointerleave", tip.hide);
+          hit.addEventListener("focus", show); hit.addEventListener("blur", tip.hide);
+          hit.setAttribute("tabindex", "0");
+        }
+      }
+
+      // accent overlay ("ours"): gain area fades in, staircase draws on, markers pop in staggered
+      overlayG = svgEl("g", null, svg);
+      if (o.overlay) {
+        const ov = o.overlay;
+        const ourSteps = paretoSteps(ov.points.concat(live));
+        const ourStair = stepPath(ourSteps, sx, sy, T, R);
+        const animate = lastOverlayKey !== "on";
+        if (ov.area !== false && o.frontier && stair) {
+          // evenodd difference: (everything nobody reaches) minus (what we still can't reach) = what we add
+          svgEl("path", {
+            d: `${regionPath(stair, L, T, R, B)} ${regionPath(ourStair, L, T, R, B)}`,
+            fill: "var(--accent)", "fill-opacity": 0.14, "fill-rule": "evenodd", class: animate ? "gain-in morph" : "morph", "clip-path": `url(#${clipId})`,
+          }, overlayG);
+        }
+        svgEl("path", { d: ourStair, pathLength: 1, fill: "none", stroke: "var(--accent)", "stroke-width": 2.25, "stroke-linejoin": "round", class: animate ? "draw-on morph" : "morph", "clip-path": `url(#${clipId})` }, overlayG);
+        ov.points.forEach((p, i) => {
+          const g = svgEl("g", { class: animate ? "pop-in" : "", style: animate ? { animationDelay: `${150 + i * 180}ms` } : null }, overlayG);
+          const x = sx(p.x), y = sy(p.y);
+          svgEl("circle", { cx: x, cy: y, r: 5.5, fill: "var(--accent)", stroke: "var(--panel)", "stroke-width": 1.75 }, g);
+          if (p.label) label(g, p.label, x, y, p.pos || "top", "point-label", { fill: "var(--accent-ink)", fontWeight: 600 });
+        });
+        lastOverlayKey = "on";
+      } else lastOverlayKey = null;
+    }
+    build();
+    // responsive: redraw in real pixels at the column's width so text never shrinks below its design size
+    if (o.responsive && "ResizeObserver" in window) {
+      const base = { w: o.width, h: o.height };
+      new ResizeObserver(() => {
+        const w = Math.round(container.clientWidth);
+        if (!w) return;
+        const nw = Math.min(base.w, Math.max(300, w));
+        if (Math.abs(nw - o.width) < 4) return;
+        o.width = nw; o.height = Math.round(base.h * Math.max(0.7, Math.min(1, nw / base.w + 0.25)));
+        build();
+      }).observe(container);
+    }
+    return {
+      svg,
+      update(next) {
+        const hadOverlay = !!o.overlay;
+        o = Object.assign({}, o, next);
+        if (!hadOverlay) lastOverlayKey = null; // replay the draw-on when the overlay is switched on
+        build();
+      },
+    };
+  }
+
+  /* ==========================================================================
+     numberLine(container, opts) — the "knob row" strip
+     opts = { width:520, height:82, domain:[min,max], log:true, ticks:[{v,label}],
+              ghosts:[{v, shape}], target:{v,label}, ours:{v,label}, reach:[lo,hi] }
+     returns { setOurs(v, label), setTarget(v, label), setReach([lo,hi]) }
+     ========================================================================== */
+  function numberLine(container, opts) {
+    const o = Object.assign({ width: 520, height: 82, log: true }, opts);
+    const svg = svgEl("svg", { viewBox: `0 0 ${o.width} ${o.height}`, width: o.width, height: o.height, "aria-hidden": "true" }, container);
+    const sx = (o.log ? log : linear)(o.domain, [8, o.width - 8]);
+    const Y = 34;
+    for (const tk of o.ticks || []) {
+      const g = svgEl("g", null, svg), x = sx(tk.v);
+      svgEl("line", { x1: x, x2: x, y1: 25, y2: 43, stroke: "var(--grid)" }, g);
+      svgEl("text", { x, y: 78, "text-anchor": "middle", class: "tick", text: tk.label }, g);
+    }
+    const reach = svgEl("rect", { y: 27, height: 14, rx: 7, fill: "var(--accent)", "fill-opacity": 0.1 }, svg);
+    svgEl("line", { x1: 8, x2: o.width - 8, y1: Y, y2: Y, stroke: "var(--axis)" }, svg);
+    for (const gp of o.ghosts || []) {
+      const x = sx(gp.v);
+      if (gp.shape === "square") svgEl("rect", { x: x - 2.88, y: Y - 2.9, width: 5.76, height: 5.76, rx: 1, fill: "#b4b6bc", stroke: "var(--panel)", "stroke-width": 1 }, svg);
+      else svgEl("circle", { cx: x, cy: Y, r: 3.2, fill: "#b4b6bc", stroke: "var(--panel)", "stroke-width": 1 }, svg);
+    }
+    const tg = svgEl("g", null, svg);
+    const tRing = svgEl("circle", { cy: Y, r: 7.5, fill: "none", stroke: "var(--ink)", "stroke-width": 1.5 }, tg);
+    const tText = svgEl("text", { y: 56, "text-anchor": "middle", class: "value-label", style: { fill: "var(--ink-2)" } }, tg);
+    const halo = svgEl("circle", { cy: Y, r: 12, fill: "var(--accent)", "fill-opacity": 0.1 }, svg);
+    const dot = svgEl("circle", { cy: Y, r: 6, fill: "var(--accent)", stroke: "#fff", "stroke-width": 1.7 }, svg);
+    const oText = svgEl("text", { y: 20, "text-anchor": "middle", class: "value-label", style: { fill: "var(--accent-ink)", fontWeight: 600 } }, svg);
+
+    let oursX = null, cancel = () => {};
+    const place = (x) => { [halo, dot].forEach((n) => n.setAttribute("cx", x)); oText.setAttribute("x", x); };
+    const api = {
+      setOurs(v, text) {
+        const x = sx(v); oText.textContent = text ?? "";
+        cancel();
+        if (oursX == null) { place(x); oursX = x; return; }
+        cancel = tween(oursX, x, 360, (cx) => { oursX = cx; place(cx); });
+      },
+      setTarget(v, text) {
+        const show = v != null; tg.style.display = show ? "" : "none"; if (!show) return;
+        const x = sx(v); tRing.setAttribute("cx", x); tText.setAttribute("x", x); tText.textContent = text ?? "";
+      },
+      setReach(r) {
+        if (!r) { reach.setAttribute("width", 0); return; }
+        const a = sx(r[0]) - 7, b = sx(r[1]) + 7; reach.setAttribute("x", a); reach.setAttribute("width", Math.max(0, b - a));
+      },
+    };
+    if (o.reach) api.setReach(o.reach);
+    api.setTarget(o.target ? o.target.v : null, o.target && o.target.label);
+    if (o.ours) api.setOurs(o.ours.v, o.ours.label);
+    return api;
+  }
+
+  /* ==========================================================================
+     cube(canvas, opts) — rotating 3D scatter, ported from the reference hero.
+     opts = {
+       axes: [ {name, short, letter, range:[min,max], log:true, ticks:[{v,label}]},   // x (left-right)
+               {...},                                                                 // y (vertical)
+               {...} ],                                                               // z (depth)
+       points: [{ label, x, y, z, color, hollow, showLabel }],
+       ours:   [{ label, x, y, z }]   // drawn in accent when setOurs(true)
+       box:    { x:[a,b], y:[a,b], z:[a,b] }  // optional dashed "target corner" box
+     }
+     returns { setOurs(bool), destroy() }
+     ========================================================================== */
+  function cube(canvas, opts) {
+    const ctx = canvas.getContext("2d");
+    const host = canvas.parentElement;
+    const css = getComputedStyle(host);
+    const SANS = css.getPropertyValue("--sans").trim() || "system-ui, sans-serif";
+    const MONO = css.getPropertyValue("--mono").trim() || "ui-monospace, monospace";
+    const SERIF = css.getPropertyValue("--serif").trim() || "Georgia, serif";
+    const ACCENT = css.getPropertyValue("--accent").trim() || "#ff4a1c";
+    const ACCENT_INK = css.getPropertyValue("--accent-ink").trim() || "#cf380b";
+    const RM = reducedMotion();
+    const axes = opts.axes;
+    const norm = (v, ax) => {
+      const [a, b] = ax.range;
+      const t = ax.log ? (Math.log10(v) - Math.log10(a)) / (Math.log10(b) - Math.log10(a)) : (v - a) / (b - a);
+      return t * 2 - 1;
+    };
+    let W = 0, H = 0;
+    const resize = () => {
+      const r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = r.width; H = r.height; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    let yaw = 0.7, pitch = 0.32, drag = null, oursAlpha = 0, oursOn = false, visible = true, raf = 0, last = performance.now();
+
+    // perspective projection: yaw around vertical, pitch around horizontal, camera at distance 5
+    const P = ([x, y, z]) => {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const rz = -x * sy + z * cy;
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const depth = y * sp + rz * cp;
+      const f = 5 / (5 - depth);
+      const s = W < 560 ? Math.min(0.2 * W, 0.24 * H) : Math.min(0.25 * W, 0.27 * H);
+      return { x: W / 2 + (x * cy + z * sy) * s * f, y: H / 2 - (y * cp - rz * sp) * s * f, z: depth, f };
+    };
+    const line = (a, b) => { const p = P(a), q = P(b); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); };
+    const haloText = (text, x, y, color, align = "left", weight = 500) => {
+      ctx.font = `${weight} 12px ${SANS}`; ctx.textAlign = align; ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff";
+      ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y);
+    };
+    const faceDepth = (axis, side) => { const v = [0, 0, 0]; v[axis] = side; const rz = -v[0] * Math.sin(yaw) + v[2] * Math.cos(yaw); return v[1] * Math.sin(pitch) + rz * Math.cos(pitch); };
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      const small = W < 560;
+      // 1) back faces only: faint fill + tick gridlines
+      for (let a = 0; a < 3; a++) for (const side of [-1, 1]) {
+        if (faceDepth(a, side) > -0.04) continue;
+        const [u, w] = [0, 1, 2].filter((k) => k !== a);
+        const pt = (pu, pw) => { const v = [0, 0, 0]; v[a] = side; v[u] = pu; v[w] = pw; return v; };
+        const quad = [pt(-1, -1), pt(1, -1), pt(1, 1), pt(-1, 1)].map(P);
+        ctx.beginPath(); quad.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.closePath();
+        ctx.fillStyle = "rgba(20,21,25,0.022)"; ctx.fill();
+        ctx.strokeStyle = "rgba(20,21,25,0.07)"; ctx.lineWidth = 1;
+        [u, w].forEach((k, i) => { for (const tk of axes[k].ticks || []) { const s = norm(tk.v, axes[k]); i === 0 ? line(pt(s, -1), pt(s, 1)) : line(pt(-1, s), pt(1, s)); } });
+      }
+      // 2) the 12 cube edges
+      ctx.strokeStyle = "rgba(20,21,25,0.16)"; ctx.lineWidth = 1;
+      for (let a = 0; a < 3; a++) for (const p of [-1, 1]) for (const q of [-1, 1]) {
+        const [u, w] = [0, 1, 2].filter((k) => k !== a); const s = [0, 0, 0], e = [0, 0, 0];
+        s[a] = -1; e[a] = 1; s[u] = e[u] = p; s[w] = e[w] = q; line(s, e);
+      }
+      // 3) optional dashed target box
+      if (opts.box) {
+        const bx = opts.box, X = bx.x.map((v) => norm(v, axes[0])), Y = bx.y.map((v) => norm(v, axes[1])), Z = bx.z.map((v) => norm(v, axes[2]));
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(20,21,25,0.38)";
+        for (const y of Y) for (const z of Z) line([X[0], y, z], [X[1], y, z]);
+        for (const x of X) for (const z of Z) line([x, Y[0], z], [x, Y[1], z]);
+        for (const x of X) for (const y of Y) line([x, y, Z[0]], [x, y, Z[1]]);
+        ctx.restore();
+      }
+      // 4) axis labels on the outward-facing edge of each axis
+      const c0 = P([0, 0, 0]);
+      for (let a = 0; a < 3; a++) {
+        const [u, w] = [0, 1, 2].filter((k) => k !== a); let best = null;
+        for (const p of [-1, 1]) for (const q of [-1, 1]) {
+          const s = [0, 0, 0], e = [0, 0, 0]; s[a] = -1; e[a] = 1; s[u] = e[u] = p; s[w] = e[w] = q;
+          const m = P([(s[0] + e[0]) / 2, (s[1] + e[1]) / 2, (s[2] + e[2]) / 2]);
+          const score = a === 1 ? -m.x + 10 * m.z : m.y + 10 * m.z;
+          if (!best || score > best.score) best = { s, e, score };
+        }
+        const ps = P(best.s), pe = P(best.e);
+        if (Math.hypot(pe.x - ps.x, pe.y - ps.y) < 60) continue;
+        const mid = { x: (ps.x + pe.x) / 2, y: (ps.y + pe.y) / 2 };
+        let dx = mid.x - c0.x, dy = mid.y - c0.y; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+        const align = dx > 0.35 ? "left" : dx < -0.35 ? "right" : "center";
+        ctx.font = `10.5px ${MONO}`; ctx.fillStyle = "#8a8d96"; ctx.textAlign = align; ctx.textBaseline = "middle";
+        const ticks = axes[a].ticks || [];
+        for (const tk of small ? [ticks[0], ticks[ticks.length - 1]].filter(Boolean) : ticks) {
+          const v = [...best.s]; v[a] = norm(tk.v, axes[a]); const p = P(v); ctx.fillText(tk.label, p.x + 14 * dx, p.y + 14 * dy);
+        }
+        const lx = mid.x + 46 * dx, ly = mid.y + 46 * dy;
+        const name = small ? axes[a].short || axes[a].name : axes[a].name;
+        ctx.font = `italic 19px ${SERIF}`; const lw = ctx.measureText(axes[a].letter || "").width;
+        ctx.font = `500 11.5px ${SANS}`; const total = lw + 6 + ctx.measureText(name).width;
+        let x0 = align === "left" ? lx : align === "right" ? lx - total : lx - total / 2; x0 = Math.max(6, Math.min(W - 6 - total, x0));
+        ctx.textAlign = "left"; ctx.fillStyle = "#141519"; ctx.font = `italic 19px ${SERIF}`; ctx.fillText(axes[a].letter || "", x0, ly);
+        ctx.fillStyle = "#4b4f58"; ctx.font = `500 11.5px ${SANS}`; ctx.fillText(name, x0 + lw + 6, ly);
+        ctx.textBaseline = "alphabetic";
+      }
+      // 5) points, painter-sorted by depth
+      const items = opts.points.map((p) => ({ p, s: P([norm(p.x, axes[0]), norm(p.y, axes[1]), norm(p.z, axes[2])]), ours: false }));
+      if (oursAlpha > 0.01) for (const p of opts.ours || []) items.push({ p, s: P([norm(p.x, axes[0]), norm(p.y, axes[1]), norm(p.z, axes[2])]), ours: true });
+      items.sort((a, b) => a.s.z - b.s.z);
+      for (const it of items) {
+        const r = 4.6 * it.s.f;
+        ctx.globalAlpha = it.ours ? oursAlpha : 1;
+        ctx.beginPath(); ctx.arc(it.s.x, it.s.y, r, 0, Math.PI * 2);
+        if (it.p.hollow) { ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = "#8a8d96"; ctx.lineWidth = 1.5; ctx.stroke(); }
+        else { ctx.fillStyle = it.ours ? ACCENT : it.p.color || "#26282e"; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke(); }
+        if (it.p.showLabel || it.ours) haloText(it.p.label, it.s.x + 9, it.s.y + 4, it.ours ? ACCENT_INK : "#26282e", "left", it.ours ? 600 : 500);
+        ctx.globalAlpha = 1;
+      }
+    }
+    const frame = (now) => {
+      const dt = Math.min(64, now - last); last = now;
+      if (!drag && !RM) yaw += 1.2e-4 * dt;                 // slow idle spin
+      oursAlpha += ((oursOn ? 1 : 0) - oursAlpha) * Math.min(1, dt / 160); // eased fade of "ours"
+      draw();
+      if (visible && !RM) raf = requestAnimationFrame(frame);
+    };
+    const start = () => { cancelAnimationFrame(raf); last = performance.now(); RM ? draw() : (raf = requestAnimationFrame(frame)); };
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : cancelAnimationFrame(raf); });
+    io.observe(canvas);
+    const ro = new ResizeObserver(() => { resize(); draw(); }); ro.observe(canvas);
+    canvas.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      yaw += (e.clientX - drag.x) * 0.008;
+      pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - drag.y) * 0.006));
+      drag = { x: e.clientX, y: e.clientY }; if (RM) draw();
+    });
+    const end = () => { drag = null; };
+    canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
+    start();
+    return {
+      setOurs(on) { oursOn = !!on; if (RM) { oursAlpha = on ? 1 : 0; draw(); } },
+      destroy() { cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); },
+    };
+  }
+
+  /* ==========================================================================
+     flow(container, opts) — box-and-arrow diagram in the same visual language.
+     opts = {
+       width: 1040, height: 260,
+       nodes: [{ id, x, y, w:160, h:56, title, sub, kind:"default"|"ours"|"muted" }],
+       edges: [{ from, to, label, dashed:false, ours:false }],
+       animate: true      // accent edges draw on, nodes fade in staggered
+     }
+     ========================================================================== */
+  function flow(container, opts) {
+    const o = Object.assign({ width: 1040, height: 260, animate: true }, opts);
+    container.classList.add("chart");
+    const svg = svgEl("svg", { viewBox: `0 0 ${o.width} ${o.height}`, width: o.width, height: o.height, role: "img", "aria-label": o.ariaLabel || "" }, container);
+    const defs = svgEl("defs", null, svg);
+    const arrow = (id, color) => {
+      const m = svgEl("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+      svgEl("path", { d: "M 1 1.5 L 9 5 L 1 8.5", fill: "none", stroke: color, "stroke-width": 1.6, "stroke-linecap": "round", "stroke-linejoin": "round" }, m);
+    };
+    const aInk = nextId("arr"), aAcc = nextId("arr"); arrow(aInk, "var(--ink-3)"); arrow(aAcc, "var(--accent)");
+    const byId = Object.fromEntries(o.nodes.map((n) => [n.id, Object.assign({ w: 160, h: 56 }, n)]));
+    const anchor = (n, toward) => {
+      const cx = n.x + n.w / 2, cy = n.y + n.h / 2, dx = toward.x - cx, dy = toward.y - cy;
+      if (Math.abs(dx) * n.h > Math.abs(dy) * n.w) return { x: cx + Math.sign(dx) * n.w / 2, y: cy };
+      return { x: cx, y: cy + Math.sign(dy) * n.h / 2 };
+    };
+    const play = () => {
+      const eg = svgEl("g", null, svg), ng = svgEl("g", null, svg);
+      o.edges.forEach((e, i) => {
+        const A = byId[e.from], B = byId[e.to];
+        const a = anchor(A, { x: B.x + B.w / 2, y: B.y + B.h / 2 }), b = anchor(B, { x: A.x + A.w / 2, y: A.y + A.h / 2 });
+        const horiz = Math.abs(b.x - a.x) > Math.abs(b.y - a.y);
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        const d = horiz ? `M ${a.x} ${a.y} C ${mx} ${a.y} ${mx} ${b.y} ${b.x - 3} ${b.y}` : `M ${a.x} ${a.y} C ${a.x} ${my} ${b.x} ${my} ${b.x} ${b.y - 3}`;
+        const p = svgEl("path", {
+          d, fill: "none", pathLength: e.ours && !e.dashed ? 1 : null,
+          stroke: e.ours ? "var(--accent)" : "var(--ink-3)", "stroke-width": e.ours ? 2 : 1.3,
+          "stroke-dasharray": e.dashed ? "4 4" : null, "marker-end": `url(#${e.ours ? aAcc : aInk})`,
+          class: e.ours && !e.dashed && o.animate ? "draw-on" : o.animate ? "fade-in" : null,
+          style: o.animate ? { animationDelay: `${300 + i * 140}ms` } : null,
+        }, eg);
+        if (e.label) svgEl("text", { x: mx, y: my - 8, "text-anchor": "middle", class: e.ours ? "annot" : "point-label", style: e.ours ? null : { fontSize: "11.5px", fontStyle: "italic" }, text: e.label }, eg);
+        return p;
+      });
+      o.nodes.forEach((n0, i) => {
+        const n = byId[n0.id];
+        const g = svgEl("g", { class: o.animate ? "fade-in" : null, style: o.animate ? { animationDelay: `${i * 90}ms` } : null }, ng);
+        const ours = n.kind === "ours", muted = n.kind === "muted";
+        svgEl("rect", { x: n.x, y: n.y, width: n.w, height: n.h, rx: 10, fill: ours ? "#fff" : muted ? "var(--panel)" : "#fff", stroke: ours ? "var(--accent)" : muted ? "var(--dim)" : "var(--axis)", "stroke-width": ours ? 1.5 : 1, "stroke-dasharray": muted ? "3 3" : null }, g);
+        svgEl("text", { x: n.x + 14, y: n.y + (n.sub ? 23 : n.h / 2 + 5), class: "axis-title", style: { fontSize: "13.5px", fontWeight: 600, fill: ours ? "var(--accent-ink)" : "var(--ink)" }, text: n.title }, g);
+        if (n.sub) svgEl("text", { x: n.x + 14, y: n.y + 41, class: "tick", style: { fontSize: "11px" }, text: n.sub }, g);
+      });
+    };
+    o.animate && !reducedMotion() ? onVisible(container, play) : play();
+    return { svg };
+  }
+
+  /* ==========================================================================
+     sieve(canvas, opts) — 3D hero for a process that filters: things fall
+     through stacked gates; most stop on a gate, the survivors land in the pool.
+     Same 2D-canvas projection, drag, idle spin and reduced-motion rules as cube().
+     opts = {
+       input: { label, sub, n },      // what goes in at the top
+       gates: [{ label, sub, n }],    // top to bottom; n = how many get through, must shrink
+       kept:  { label, sub },         // the pool at the bottom (its count = the last gate's n)
+       unit: 10,                      // how many real items one dot stands for
+       ariaLabel, seed: 7
+     }
+     returns { replay(), destroy() }
+     ========================================================================== */
+  function sieve(canvas, opts) {
+    const ctx = canvas.getContext("2d");
+    const css = getComputedStyle(canvas.parentElement);
+    const v = (n, d) => css.getPropertyValue(n).trim() || d;
+    const SANS = v("--sans", "system-ui, sans-serif"), MONO = v("--mono", "ui-monospace, monospace");
+    const ACCENT = v("--accent", "#ff4a1c"), ACCENT_INK = v("--accent-ink", "#cf380b");
+    const RM = reducedMotion();
+    const st = [opts.input, ...opts.gates, Object.assign({ n: opts.gates[opts.gates.length - 1].n }, opts.kept)], unit = opts.unit || Math.max(1, Math.round(st[0].n / 200));
+    const counts = st.map((s) => Math.max(1, Math.round(s.n / unit)));
+    const G = st.length - 2;                                   // number of gates
+    const TOP = 1.3, POOL = -0.95;
+    const gateY = (i) => (G === 1 ? 0.15 : 0.8 - (1.3 * i) / (G - 1));
+    const stopY = (k) => (k < G ? gateY(k) : POOL);
+    const FALL = 2.4e-6;                                       // units per ms²
+    // seeded random so the layout is the same on every visit
+    let seed = opts.seed || 7;
+    const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const parts = [];
+    for (let k = 0, made = 0; k <= G; k++) {
+      const n = k < G ? counts[k] - counts[k + 1] : counts[G];
+      for (let i = 0; i < n; i++, made++) {
+        const r = Math.sqrt(rnd()) * 0.86, a = rnd() * Math.PI * 2;
+        const rk = Math.sqrt(rnd()) * 0.42, ak = rnd() * Math.PI * 2;
+        parts.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, kx: Math.cos(ak) * rk, kz: Math.sin(ak) * rk, stop: k, delay: rnd() * 2600 + (k === G ? 400 : 0) });
+      }
+    }
+    let W = 0, H = 0;
+    const resize = () => {
+      const r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = r.width; H = r.height; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    let yaw = 0.62, pitch = 0.5, drag = null, visible = true, raf = 0, last = performance.now(), t0 = RM ? -1e9 : null;
+    const P = ([x, y, z]) => {
+      y -= (TOP + POOL) / 2;
+      const cy = Math.cos(yaw), sy = Math.sin(yaw), rz = -x * sy + z * cy;
+      const cp = Math.cos(pitch), sp = Math.sin(pitch), depth = y * sp + rz * cp, f = 5 / (5 - depth);
+      const small = W < 560, s = small ? Math.min(0.25 * W, H / 3.3) : Math.min(0.19 * W, H / 3.2);
+      const cx = small ? W * 0.4 : W * 0.44;
+      return { x: cx + (x * cy + z * sy) * s * f, y: H / 2 - (y * cp - rz * sp) * s * f, z: depth, f };
+    };
+    // where each dot is at time t (ms since the batch started)
+    const place = (p, t) => {
+      const dt = t - p.delay;
+      if (dt <= 0) return null;
+      const yEnd = stopY(p.stop), y = Math.max(yEnd, TOP - FALL * dt * dt);
+      const lastGate = gateY(G - 1);
+      let x = p.x, z = p.z;
+      if (p.stop === G && y < lastGate) { const u = Math.min(1, (lastGate - y) / (lastGate - POOL)); const e = u * u * (3 - 2 * u); x += (p.kx - p.x) * e; z += (p.kz - p.z) * e; }
+      const landed = y === yEnd, since = landed ? dt - Math.sqrt((TOP - yEnd) / FALL) : 0;
+      return { x, y, z, landed, since, kept: p.stop === G && y <= lastGate };
+    };
+    const quad = (y, h, fill, stroke, dash) => {
+      const q = [[-h, y, -h], [h, y, -h], [h, y, h], [-h, y, h]].map(P);
+      ctx.beginPath(); q.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      ctx.setLineDash(dash || []); ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+      return q;
+    };
+    const label = (q, title, sub, accent) => {
+      const right = q.reduce((a, b) => (b.x > a.x ? b : a));
+      ctx.font = `${accent ? 600 : 500} 12.5px ${SANS}`;
+      const w1 = ctx.measureText(title).width; ctx.font = `400 11px ${MONO}`; const w2 = ctx.measureText(sub).width;
+      const x = Math.min(right.x + 16, W - Math.max(w1, w2) - 6), y = right.y;
+      const halo = (t, yy, font, color) => { ctx.font = font; ctx.textAlign = "left"; ctx.lineWidth = 4; ctx.strokeStyle = "#fff"; ctx.strokeText(t, x, yy); ctx.fillStyle = color; ctx.fillText(t, x, yy); };
+      halo(title, y - 2, `${accent ? 600 : 500} 12.5px ${SANS}`, accent ? ACCENT_INK : "#141519");
+      halo(sub, y + 13, `400 11px ${MONO}`, accent ? ACCENT_INK : "#858993");
+    };
+    function draw(now) {
+      ctx.clearRect(0, 0, W, H);
+      const t = t0 === null ? 0 : now - t0;
+      const dots = parts.map((p) => ({ p, s: place(p, t) })).filter((d) => d.s);
+      // levels from the bottom up: the pool, then each gate; dots are drawn after the level below them
+      const levels = [{ y: POOL, k: G }, ...Array.from({ length: G }, (_, i) => ({ y: gateY(G - 1 - i), k: G - 1 - i }))];
+      const bands = levels.map((L, i) => ({ L, top: i + 1 < levels.length ? levels[i + 1].y : Infinity }));
+      for (const { L, top } of bands) {
+        let q;
+        if (L.k === G) q = quad(POOL, 0.6, "rgba(255,74,28,0.05)", ACCENT, [4, 4]);
+        else {
+          q = quad(L.y, 1, "rgba(20,21,25,0.035)", "rgba(20,21,25,0.2)");
+          ctx.strokeStyle = "rgba(20,21,25,0.06)";
+          for (const g of [-0.5, 0, 0.5]) { for (const [a, b] of [[[g, L.y, -1], [g, L.y, 1]], [[-1, L.y, g], [1, L.y, g]]]) { const A = P(a), B = P(b); ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); } }
+        }
+        const band = dots.filter((d) => d.s.y >= L.y - 1e-6 && d.s.y < top).map((d) => ({ d, pr: P([d.s.x, d.s.y, d.s.z]) })).sort((a, b) => a.pr.z - b.pr.z);
+        for (const { d, pr } of band) {
+          const { s } = d, stopped = s.landed && d.p.stop < G;
+          const r = (s.kept ? 4.2 : stopped ? 2.6 : 3.2) * pr.f;
+          if (stopped && s.since < 420 && !RM) { const u = s.since / 420; ctx.beginPath(); ctx.arc(pr.x, pr.y, r + 9 * u, 0, Math.PI * 2); ctx.strokeStyle = `rgba(133,137,147,${0.5 * (1 - u)})`; ctx.lineWidth = 1; ctx.stroke(); }
+          ctx.beginPath(); ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2);
+          ctx.fillStyle = s.kept ? ACCENT : stopped ? "#b4b6bc" : "#26282e"; ctx.fill();
+          if (!stopped) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.2; ctx.stroke(); }
+        }
+        const s = st[L.k + 1];
+        label(q, s.label, s.sub || `${s.n.toLocaleString("en-US")}`, L.k === G);
+      }
+      // anything still above the top gate
+      const above = dots.filter((d) => d.s.y >= gateY(0) + 1e-6).length;
+      const topQ = [[-1, TOP, -1], [1, TOP, -1], [1, TOP, 1], [-1, TOP, 1]].map(P);
+      label(topQ, st[0].label, st[0].sub || `${st[0].n.toLocaleString("en-US")}`, false);
+      return above;
+    }
+    const frame = (now) => {
+      const dt = Math.min(64, now - last); last = now;
+      if (t0 === null) t0 = now;
+      if (!drag && !RM) yaw += 6e-5 * dt;
+      draw(now);
+      if (visible && !RM) raf = requestAnimationFrame(frame);
+    };
+    const start = () => { cancelAnimationFrame(raf); last = performance.now(); RM ? draw(1e9) : (raf = requestAnimationFrame(frame)); };
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : cancelAnimationFrame(raf); });
+    io.observe(canvas);
+    const ro = new ResizeObserver(() => { resize(); draw(RM ? 1e9 : performance.now()); }); ro.observe(canvas);
+    canvas.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      yaw += (e.clientX - drag.x) * 0.008;
+      pitch = Math.max(0.15, Math.min(1.1, pitch + (e.clientY - drag.y) * 0.006));
+      drag = { x: e.clientX, y: e.clientY }; if (RM) draw(1e9);
+    });
+    const end = () => { drag = null; };
+    canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
+    if (opts.ariaLabel) canvas.setAttribute("aria-label", opts.ariaLabel);
+    start();
+    return {
+      replay() { if (RM) return; t0 = performance.now(); },
+      destroy() { cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); },
+    };
+  }
+
+  window.Folio = { svgEl, linear, log, logTicks, fmt, tween, onVisible, reducedMotion, seg, chips, range, toggle, tooltip, scatter, numberLine, cube, flow, paretoSteps, sieve };
+})();
+
+</script>
+<script>
+(() => {
+  const F = Folio;
+  const RM = F.reducedMotion();
+
+  /* ================= data: one source of truth ================= */
+  // Illustrative buyer and weights. Real weights, decay and thresholds are not published.
+  const W = { browse: 2, research: 6, engage: 4, commercial: 15, rfq: 25, outreach: 4 };
+  const DECAY = 0.08;                      // per day, illustrative
+  const WARM = 20, HOT = 45, DAYS = 14;
+  const LANES = [
+    { id: "apollo",   name: "Apollo",         knows: "knows an email address" },
+    { id: "heyreach", name: "HeyReach",       knows: "knows a LinkedIn profile" },
+    { id: "web",      name: "Website",        knows: "knows an anonymous browser ID" },
+    { id: "rfq",      name: "Calls and RFQs", knows: "knows an email and a phone" },
+  ];
+  const BUYER = [ // [day, lane, kind, label, label above (-1) or below (1)]
+    [0.0, "apollo", "outreach", "Email sent", 1],
+    [0.5, "heyreach", "outreach", "Request sent", 1],
+    [1.2, "apollo", "engage", "Opened", -1],
+    [2.1, "apollo", "engage", "Clicked link", 1],
+    [2.15, "web", "browse", "Landed", 1],
+    [2.5, "web", "research", "Searched a part", -1],
+    [3.0, "heyreach", "outreach", "Accepted", -1],
+    [4.2, "web", "research", "Checked stock", 1],
+    [5.0, "apollo", "outreach", "Follow-up sent", -1],
+    [6.1, "heyreach", "engage", "Replied", 1],
+    [7.3, "web", "commercial", "Started checkout", -1],
+    [8.4, "rfq", "rfq", "Submitted an RFQ", 1],
+  ];
+  const SILENT = [0, 0.5, 2, 3, 4, 5, 6, 7, 8, 9].map((d, i) => [d, i % 2 ? "heyreach" : "apollo", "outreach", i % 2 ? "LinkedIn message" : "Email"]);
+
+  // score series: fade, then add the event's weight (outreach counts only if asked)
+  function series(events, countOutreach, step = 0.05) {
+    const ev = [...events].sort((a, b) => a[0] - b[0]);
+    const pts = []; let s = 0, last = 0, k = 0;
+    for (let d = 0; d <= DAYS + 1e-9; d += step) {
+      while (k < ev.length && ev[k][0] <= d + 1e-9) {
+        const [t, , kind] = ev[k];
+        s = s * Math.exp(-DECAY * (t - last)); last = t;
+        s += kind === "outreach" ? (countOutreach ? W.outreach : 0) : W[kind];
+        k++;
+      }
+      pts.push([d, s * Math.exp(-DECAY * (d - last))]);
+    }
+    return pts;
+  }
+  const crossDay = (pts, th) => { const p = pts.find(([, v]) => v >= th); return p ? p[0] : null; };
+
+  const MEASURED = [
+    { name: "Tracked-link to activity join", sub: "collations matched, conversion removed", before: 17609, after: 294, how: "Live system" },
+    { name: "Dashboard qualification read", sub: "decision stored at write time, covering index", before: 1092, after: 91, how: "Live system" },
+  ];
+
+  /* ================= helpers ================= */
+  function liveSvg(container, maxW, heightFor, draw, label) {
+    container.classList.add("chart");
+    const svg = F.svgEl("svg", { role: "img", "aria-label": label }, container);
+    const st = { W: 0, first: true };
+    const render = () => {
+      const H = heightFor(st.W);
+      svg.setAttribute("viewBox", `0 0 ${st.W} ${H}`); svg.setAttribute("width", st.W); svg.setAttribute("height", H);
+      svg.textContent = ""; draw(svg, st.W, H, st.first); st.first = false;
+    };
+    const measure = () => {
+      const w = Math.max(300, Math.min(maxW, Math.round(container.clientWidth || maxW)));
+      if (w !== st.W) { st.W = w; render(); }
+    };
+    measure();
+    if ("ResizeObserver" in window) new ResizeObserver(measure).observe(container);
+    return { render, svg, st };
+  }
+  const T = (parent, x, y, text, cls, extra) => F.svgEl("text", Object.assign({ x, y, class: cls, text }, extra || {}), parent);
+  const E = F.svgEl;
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  function animate(ms, onT, done) {
+    if (RM) { onT(1); done && done(); return; }
+    const t0 = performance.now();
+    const tick = (now) => { const t = Math.min(1, (now - t0) / ms); onT(t); if (t < 1) requestAnimationFrame(tick); else done && done(); };
+    requestAnimationFrame(tick);
+  }
+  const fmtMs = (v) => v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `${v} ms`;
+  const fmtGap = (s) => s < 1 ? `${Math.round(s * 1000)} ms` : s < 120 ? `${Math.round(s)} s` : s < 3600 ? `${Math.round(s / 60)} min` : s < 86400 ? `${Math.round(s / 3600)} h` : `${Math.floor(s / 86400)} d ${Math.round((s % 86400) / 3600)} h`;
+
+  /* ================= hero: four strangers, one buyer ================= */
+  const heroScore = series(BUYER, false);
+  const heroHot = crossDay(heroScore, HOT);
+  const hs = { t: 0 };
+  const hero = liveSvg(document.getElementById("hero"), 1040, (Wd) => (Wd < 560 ? 520 : 440), (svg, Wd, H) => {
+    const small = Wd < 560, t = ease(hs.t);
+    const L = small ? 14 : 200, R = Wd - (small ? 14 : 24);
+    const x = F.linear([-0.9, DAYS], [L, R]);
+    const laneY = (i) => (small ? 46 : 40) + i * (small ? 50 : 46);
+    const mergedY = small ? 120 : 108;
+    const sTop = small ? 270 : 236, sBot = H - 34;
+    const y = F.linear([0, 70], [sBot, sTop]);
+
+    // day grid
+    for (let d = 0; d <= DAYS; d += 2) {
+      E("line", { x1: x(d), x2: x(d), y1: 18, y2: sBot, stroke: "var(--grid)" }, svg);
+      T(svg, x(d), sBot + 18, d === 0 ? "day 0" : `${d}`, "tick", { "text-anchor": "middle" });
+    }
+    // lanes (fade out as they merge)
+    LANES.forEach((ln, i) => {
+      const ly = laneY(i) + (mergedY - laneY(i)) * t;
+      const g = E("g", { opacity: 1 - t }, svg);
+      E("line", { x1: L, x2: R, y1: ly, y2: ly, stroke: "var(--axis)", "stroke-dasharray": "2 4" }, g);
+      if (small) { T(g, L, ly - 13, `${ln.name}`, "row-name", { style: "font-size:12.5px" }); T(g, L + ln.name.length * 7.4 + 8, ly - 13, ln.knows, "row-sub"); }
+      else { T(g, L - 16, ly - 2, ln.name, "row-name", { "text-anchor": "end" }); T(g, L - 16, ly + 13, ln.knows, "row-sub", { "text-anchor": "end" }); }
+      if (!small) T(g, R, ly - 9, `lead #${["A-311", "H-907", "W-52c", "R-118"][i]}`, "lane-tag", { "text-anchor": "end" });
+    });
+    // merged lane label
+    const mg = E("g", { opacity: t }, svg);
+    E("line", { x1: L, x2: R, y1: mergedY, y2: mergedY, stroke: "var(--axis)" }, mg);
+    if (small) T(mg, L, mergedY - 22, "One buyer, one timeline", "row-name");
+    else { T(mg, L - 16, mergedY - 2, "One buyer", "row-name", { "text-anchor": "end" }); T(mg, L - 16, mergedY + 13, "every identifier, one record", "row-sub", { "text-anchor": "end" }); }
+
+    // events
+    BUYER.forEach(([d, lane, kind, label, pos]) => {
+      const li = LANES.findIndex((l) => l.id === lane);
+      const yy = laneY(li) + (mergedY - laneY(li)) * t;
+      const out = kind === "outreach";
+      E("circle", { cx: x(d), cy: yy, r: 5.5, fill: out ? "#fff" : "var(--dot)", stroke: out ? "var(--ghost)" : "#fff", "stroke-width": 1.5 }, svg);
+      if (!small && t < 0.02) T(svg, x(d), yy + (pos > 0 ? 19 : -11), label, "row-sub", { "text-anchor": "middle", style: "font-size:10.5px" });
+    });
+    if (t > 0.98 && !small) {
+      T(svg, x(8.4), mergedY - 14, "Submitted an RFQ", "row-sub", { "text-anchor": "middle" });
+      T(svg, x(6.1), mergedY - 14, "Replied", "row-sub", { "text-anchor": "middle" });
+      T(svg, x(3.0), mergedY + 22, "outreach scores 0", "row-sub", { "text-anchor": "middle", style: "font-style:italic" });
+    }
+
+    // score panel
+    E("line", { x1: L, x2: R, y1: sBot, y2: sBot, stroke: "var(--axis)" }, svg);
+    [[WARM, "warm"], [HOT, "hot"]].forEach(([v, lab]) => {
+      E("line", { x1: L, x2: R, y1: y(v), y2: y(v), stroke: "var(--ink-3)", "stroke-dasharray": "3 4", opacity: 0.3 + 0.7 * t }, svg);
+      T(svg, small ? R : L - 8, y(v) + (small ? -5 : 4), lab, "tick", { "text-anchor": "end", opacity: 0.3 + 0.7 * t });
+    });
+    if (!small) T(svg, L - 16, sTop + 4, "↑ intent score", "axis-title", { "text-anchor": "end" });
+    if (t < 0.02) {
+      T(svg, (L + R) / 2, (sTop + sBot) / 2 + 4, "No score. Nothing connects these four leads.", "row-sub", { "text-anchor": "middle", style: "font-size:13px;font-style:italic" });
+    } else {
+      const upto = DAYS * t;
+      const pts = heroScore.filter(([d]) => d <= upto + 1e-9);
+      const line = pts.map(([d, v], i) => `${i ? "L" : "M"}${x(d).toFixed(1)},${y(v).toFixed(1)}`).join("");
+      if (pts.length > 1) {
+        E("path", { d: `${line}L${x(pts[pts.length - 1][0]).toFixed(1)},${sBot}L${x(0)},${sBot}Z`, fill: "var(--accent-soft)", opacity: 0.6 }, svg);
+        E("path", { d: line, fill: "none", stroke: "var(--accent)", "stroke-width": 2.2, "stroke-linejoin": "round" }, svg);
+      }
+      if (heroHot != null && upto >= heroHot) {
+        const hx = x(heroHot), hy = y(heroScore.find(([d]) => d >= heroHot)[1]);
+        E("circle", { cx: hx, cy: hy, r: 6, fill: "var(--accent)", stroke: "#fff", "stroke-width": 2 }, svg);
+        const right = hx + 160 < R;
+        T(svg, right ? hx + 12 : hx - 12, hy - 8, "Hot · alert to sales", "annot", { "text-anchor": right ? "start" : "end" });
+      }
+    }
+  }, "One buyer's two weeks of activity in Apollo, HeyReach, the website and an RFQ. Shown apart they are four unrelated leads; matched to one person they form one timeline and a score that becomes hot when the buyer submits an RFQ.");
+  F.toggle(document.getElementById("hero-toggle"), (on) => {
+    const from = hs.t, to = on ? 1 : 0;
+    animate(on ? 1600 : 600, (k) => { hs.t = from + (to - from) * k; hero.render(); });
+  });
+
+  /* ================= Figure 1: pipeline ================= */
+  const FS = 1040 / 760;
+  const flowNodes = (ns) => ns.map((n) => Object.assign({}, n, { x: Math.round(n.x * FS), w: Math.round(n.w * FS) }));
+  F.flow(document.getElementById("fig1"), {
+    width: 1040, height: 352,
+    ariaLabel: "Website, Apollo, HeyReach, calls and RFQs enter one ingest step, then identity matching, then the timeline and score, which feed sales alerts, a promotion gate to the CRM, and the sales dashboard.",
+    nodes: flowNodes([
+      { id: "web", x: 6, y: 8, w: 172, title: "Website", sub: "tag manager, tracked links" },
+      { id: "apollo", x: 196, y: 8, w: 172, title: "Apollo", sub: "email activity" },
+      { id: "hey", x: 386, y: 8, w: 172, title: "HeyReach", sub: "LinkedIn activity" },
+      { id: "rfq", x: 576, y: 8, w: 178, title: "Calls and RFQs", sub: "sales team, forms" },
+      { id: "ingest", x: 6, y: 146, w: 222, title: "Accept, then queue", sub: "counted once, never lost" },
+      { id: "resolve", x: 268, y: 146, w: 222, title: "Match to one person", sub: "locks every identifier" },
+      { id: "score", x: 530, y: 146, w: 224, title: "Timeline → score", sub: "append-only, rebuildable" },
+      { id: "alert", x: 530, y: 286, w: 224, title: "Sales alert", sub: "who, which visit, how late", kind: "ours" },
+      { id: "gate", x: 268, y: 286, w: 222, title: "Promotion gate → CRM", sub: "rules, review queue, safety", kind: "muted" },
+      { id: "dash", x: 6, y: 286, w: 222, title: "Sales dashboard", sub: "names any source that failed" },
+    ]),
+    edges: [
+      { from: "web", to: "ingest" },
+      { from: "apollo", to: "ingest", ours: true },
+      { from: "hey", to: "ingest" },
+      { from: "rfq", to: "ingest" },
+      { from: "ingest", to: "resolve", ours: true },
+      { from: "resolve", to: "score", ours: true },
+      { from: "score", to: "alert", ours: true, label: "temperature changed" },
+      { from: "score", to: "gate" },
+      { from: "score", to: "dash" },
+    ],
+  });
+
+  /* ================= Figure 2: lock race ================= */
+  let f2mode = "first";
+  const IDS = { e: { name: "email", n: 63 }, b1: { name: "browser 1", n: 17 }, b2: { name: "browser 2", n: 29 } };
+  const fig2 = liveSvg(document.getElementById("fig2"), 1040, (Wd) => (Wd < 560 ? 340 : 236), (svg, Wd, H, first) => {
+    const small = Wd < 560, all = f2mode === "all";
+    const cardW = small ? 0 : 250;
+    const L = small ? 4 : cardW + 40, R = small ? Wd - 4 : Wd - 210;
+    const x = F.linear([0, 10], [L, R]);
+    const rows = [
+      { id: "A", ids: ["e", "b1"], y: small ? 70 : 72 },
+      { id: "B", ids: ["e", "b2"], y: small ? 200 : 168 },
+    ];
+    if (!small) T(svg, L, 18, "time →", "axis-title");
+    rows.forEach((r, i) => {
+      const sorted = [...r.ids].sort((a, b) => IDS[a].n - IDS[b].n);
+      const locks = all ? sorted : [sorted[0]];
+      // card
+      if (!small) {
+        E("rect", { x: 0, y: r.y - 34, width: cardW, height: 68, rx: 12, fill: "#fff", stroke: "var(--axis)" }, svg);
+        T(svg, 14, r.y - 12, `Event ${r.id}`, "row-name");
+        r.ids.forEach((k, j) => T(svg, 14, r.y + 6 + j * 16, `${IDS[k].name}`, "row-sub"));
+        r.ids.forEach((k, j) => T(svg, cardW - 14, r.y + 6 + j * 16, `#${IDS[k].n}`, "lane-tag", { "text-anchor": "end" }));
+      } else {
+        T(svg, L, r.y - 42, `Event ${r.id}: ${r.ids.map((k) => `${IDS[k].name} #${IDS[k].n}`).join(", ")}`, "row-sub");
+      }
+      // bars: worker timeline
+      const waits = all && r.id === "B";
+      const start = 0.5, runA = [0.5, 6], runB = waits ? [6, 9.5] : [0.5, 6];
+      const run = r.id === "A" ? runA : runB;
+      if (waits) {
+        E("line", { x1: x(start), x2: x(runB[0]), y1: r.y, y2: r.y, stroke: "var(--ink-3)", "stroke-width": 2, "stroke-dasharray": "4 4" }, svg);
+        T(svg, (x(start) + x(runB[0])) / 2, r.y - 10, `waits for #${IDS.e.n}`, "row-sub", { "text-anchor": "middle", style: "font-style:italic" });
+      }
+      const bar = E("rect", { x: x(run[0]), y: r.y - 9, width: x(run[1]) - x(run[0]), height: 20, rx: 10, fill: "#fff", stroke: "var(--ink-3)", "stroke-width": 1.2 }, svg);
+      if (first && !RM) { bar.classList.add("fade-in"); bar.style.animationDelay = `${i * 200}ms`; }
+      // locks badges on bar
+      locks.forEach((k, j) => {
+        const bx = x(run[0]) + 10 + j * 46;
+        E("rect", { x: bx, y: r.y - 7, width: 40, height: 14, rx: 7, fill: k === "e" && all ? "var(--accent-soft)" : "#fff", stroke: "var(--axis)" }, svg);
+        T(svg, bx + 20, r.y + 4, `#${IDS[k].n}`, "lane-tag", { "text-anchor": "middle", style: "font-size:10px" });
+      });
+      // what it does
+      const did = r.id === "A" ? "no match, creates person 1" : all ? "finds person 1, adds browser 2" : "no match, creates person 2";
+      T(svg, x(run[1]), r.y + 28, did, "row-sub", { "text-anchor": "end" });
+    });
+    // verdict
+    const vx = small ? L : R + 30, vy = small ? H - 84 : 82;
+    const good = all;
+    E("rect", { x: vx, y: vy, width: small ? Wd - 8 : 180, height: 76, rx: 12, fill: "#fff", stroke: good ? "var(--accent)" : "var(--bad)", "stroke-width": 1.5 }, svg);
+    T(svg, vx + 16, vy + 30, good ? "One person" : "Two people", "big-verdict", { fill: good ? "var(--accent-ink)" : "var(--bad)" });
+    T(svg, vx + 16, vy + 52, good ? "for one buyer" : "for one buyer, no error", "row-sub");
+  }, "Two workers handle events that share an email. Locking only the first identifier lets both create a person; locking every identifier in order makes the second wait and produces one person.");
+  const f2note = document.getElementById("f2-note");
+  const note2 = () => {
+    f2note.innerHTML = f2mode === "all"
+      ? `Both workers need lock <strong>#63</strong>, the shared email. A takes it first, so B <strong>waits</strong>, then finds the person A created and attaches its browser to them. <span class="accent">One buyer, one record.</span>`
+      : `A locks <strong>#17</strong> and B locks <strong>#29</strong>, their smallest identifiers. Those don’t collide, so both run at once, neither sees the other, and <strong>each creates a new person</strong>. Nothing fails.`;
+  };
+  F.seg(document.getElementById("f2-seg"), (v) => { f2mode = v; fig2.st.first = true; fig2.render(); note2(); });
+  note2();
+
+  /* ================= Figure 3: outreach scores zero ================= */
+  let f3count = false;
+  const fig3 = liveSvg(document.getElementById("fig3"), 1040, (Wd) => (Wd < 560 ? 300 : 340), (svg, Wd, H, first) => {
+    const small = Wd < 560;
+    const L = small ? 34 : 64, R = Wd - (small ? 40 : 70), top = 16, bot = H - 36;
+    const x = F.linear([0, DAYS], [L, R]), y = F.linear([0, 70], [bot, top]);
+    for (const v of [0, 20, 40, 60]) { E("line", { x1: L, x2: R, y1: y(v), y2: y(v), stroke: "var(--grid)" }, svg); T(svg, L - 8, y(v) + 4, `${v}`, "tick", { "text-anchor": "end" }); }
+    for (let d = 0; d <= DAYS; d += 2) T(svg, x(d), bot + 18, `${d}`, "tick", { "text-anchor": "middle" });
+    T(svg, R, bot - 6, "days →", "axis-title", { "text-anchor": "end" });
+    T(svg, L + 4, top + 10, "↑ intent score", "axis-title");
+    [[WARM, "warm"], [HOT, "hot"]].forEach(([v, lab]) => {
+      E("line", { x1: L, x2: R, y1: y(v), y2: y(v), stroke: "var(--ink-3)", "stroke-dasharray": "3 4" }, svg);
+      T(svg, R + 6, y(v) + 4, lab, "tick");
+    });
+    const path = (pts) => pts.map(([d, v], i) => `${i ? "L" : "M"}${x(d).toFixed(1)},${y(v).toFixed(1)}`).join("");
+    const silent = series(SILENT, f3count), engaged = series(BUYER, f3count);
+    // outreach ticks along the bottom
+    SILENT.forEach(([d]) => E("circle", { cx: x(d), cy: bot - 6, r: 3, fill: "#fff", stroke: "var(--ghost)", "stroke-width": 1.3 }, svg));
+    const ps = E("path", { d: path(silent), fill: "none", stroke: "var(--dot)", "stroke-width": 1.8 }, svg);
+    const pe = E("path", { d: path(engaged), fill: "none", stroke: "var(--accent)", "stroke-width": 2.4, pathLength: 1, class: first && !RM ? "draw-on" : null }, svg);
+    const lastS = silent[silent.length - 1], peak = engaged.reduce((m, p) => (p[1] > m[1] ? p : m));
+    T(svg, Math.min(x(9.5), R - 4), y(silent.find(([d]) => d >= 9.5)[1]) - 9, "never answered", "point-label", { "text-anchor": "middle" });
+    if (!small) T(svg, x(peak[0]) + 8, y(peak[1]) - 8, "asked for a quote", "annot");
+  }, "Intent score over 14 days for a buyer who engaged and a buyer who ignored ten messages, with outreach scored as zero or as interest.");
+  const f3note = document.getElementById("f3-note");
+  const note3 = () => {
+    const s = series(SILENT, f3count), e = series(BUYER, f3count);
+    const sMax = Math.max(...s.map((p) => p[1])), sWarm = crossDay(s, WARM), eHot = crossDay(e, HOT);
+    f3note.innerHTML = f3count
+      ? `The buyer who ignored us now peaks at <strong>${Math.round(sMax)}</strong>` + (sWarm != null ? ` and crosses warm on <strong>day ${sWarm.toFixed(0)}</strong>, on our message count alone.` : `, on our message count alone.`) + ` The engaged buyer looks hotter sooner too, for the same reason.`
+      : `The buyer who ignored ten messages stays at <strong>0</strong>. <span class="accent">The engaged buyer turns hot on day ${eHot.toFixed(1)}, the day they submit an RFQ.</span>`;
+  };
+  F.seg(document.getElementById("f3-seg"), (v) => { f3count = v === "count"; fig3.st.first = true; fig3.render(); note3(); });
+  note3();
+
+  /* ================= Figure 4: visit grouping ================= */
+  const HITS = [
+    { group: "Website, from a LinkedIn tracked link" },
+    { name: "Lands on the page", gap: null },
+    { name: "Same link again, a prefetch", gap: 0.003 },
+    { name: "Back button to the page", gap: 77 },
+    { name: "Lands again, the next day", gap: 104400 },
+    { group: "Email link, from Apollo" },
+    { name: "Clicks the link", gap: null },
+    { name: "Clicks again, a mail scanner", gap: 2 },
+    { name: "And again", gap: 3 },
+  ];
+  const WINDOWS = [0, 1, 10, 60, 300, 1800, 7200];
+  let f4w = 0;
+  const alerted = (h) => h.gap == null || h.gap >= WINDOWS[f4w];
+  const fig4 = liveSvg(document.getElementById("fig4"), 1040, (Wd) => HITS.length * (Wd < 560 ? 44 : 34) + 50, (svg, Wd, H) => {
+    const small = Wd < 560, rh = small ? 44 : 34;
+    const L = small ? 8 : 300, R = Wd - (small ? 12 : 30), top = 10;
+    const x = F.log([0.001, 200000], [L, R]);
+    const B = top + HITS.length * rh;
+    const ticks = [[0.001, "1 ms"], [1, "1 s"], [60, "1 min"], [3600, "1 h"], [86400, "1 day"]];
+    ticks.forEach(([v, lab]) => { E("line", { x1: x(v), x2: x(v), y1: top, y2: B, stroke: "var(--grid)" }, svg); T(svg, x(v), B + 18, lab, "tick", { "text-anchor": "middle" }); });
+    if (!small) T(svg, R, B + 36, "time since the previous hit →", "axis-title", { "text-anchor": "end" });
+    // window
+    if (WINDOWS[f4w] > 0) {
+      const wx = x(WINDOWS[f4w]);
+      E("rect", { x: L, y: top, width: wx - L, height: B - top, fill: "var(--panel-2)", opacity: 0.8 }, svg);
+      E("line", { x1: wx, x2: wx, y1: top, y2: B, stroke: "var(--ink)", "stroke-width": 1.2, "stroke-dasharray": "4 3" }, svg);
+    }
+    HITS.forEach((h, i) => {
+      const cy = top + i * rh + rh / 2 + (small ? 6 : 0);
+      if (h.group) { T(svg, small ? L : 0, cy + 4, h.group, "group-label"); return; }
+      if (small) T(svg, L, cy - 12, h.name + (h.gap != null ? ` · +${fmtGap(h.gap)}` : ""), "row-sub");
+      else { T(svg, 0, cy + 4, h.name, "row-name"); if (h.gap != null) T(svg, L - 14, cy + 4, `+${fmtGap(h.gap)}`, "lane-tag", { "text-anchor": "end" }); }
+      const on = alerted(h);
+      if (h.gap == null) {
+        E("circle", { cx: L + 6, cy, r: 6, fill: "var(--accent)", stroke: "#fff", "stroke-width": 1.5 }, svg);
+        if (!small) T(svg, L + 18, cy + 4, "first hit, always announced", "row-sub");
+        return;
+      }
+      E("line", { x1: L, x2: x(h.gap), y1: cy, y2: cy, stroke: "var(--axis)" }, svg);
+      E("circle", { cx: x(h.gap), cy, r: 6, fill: on ? "var(--accent)" : "#fff", stroke: on ? "#fff" : "var(--dim)", "stroke-width": on ? 1.5 : 1.6, style: "transition: fill 200ms" }, svg);
+    });
+  }, "Seven hits from one lead placed by time since the previous hit; a slider sets how close hits must be to count as one visit.");
+  const f4note = document.getElementById("f4-note"), f4v = document.getElementById("f4-w-v");
+  const note4 = () => {
+    const hits = HITS.filter((h) => !h.group), n = hits.filter(alerted).length;
+    const wlab = WINDOWS[f4w] === 0 ? "nothing" : fmtGap(WINDOWS[f4w]);
+    f4v.textContent = wlab;
+    f4note.innerHTML = WINDOWS[f4w] === 0
+      ? `<strong>7 hits, 7 alerts.</strong> This is the first version: every prefetch, back button and scanner click pinged the channel.`
+      : `<strong>7 hits, ${n} alert${n === 1 ? "" : "s"}.</strong> ` + (n === 3 ? `<span class="accent">One per real visit: the first landing, the return the next day, and the first email click.</span>` : `Some repeats still get through; widen the window a little more.`);
+  };
+  F.range(document.getElementById("f4-w"), (v) => { f4w = v; fig4.render(); note4(); });
+  note4();
+
+  /* ================= Figure 5: speedups ================= */
+  liveSvg(document.getElementById("fig5"), 1040, (Wd) => (Wd < 560 ? 210 : 170), (svg, Wd, H, first) => {
+    const small = Wd < 560, rh = small ? 74 : 58;
+    const L = small ? 10 : 300, R = Wd - (small ? 20 : 120), top = 14;
+    const x = F.log([50, 30000], [L, R]);
+    const B = top + MEASURED.length * rh;
+    [[100, "100 ms"], [1000, "1 s"], [10000, "10 s"]].forEach(([v, lab]) => { E("line", { x1: x(v), x2: x(v), y1: top, y2: B, stroke: "var(--grid)" }, svg); T(svg, x(v), B + 18, lab, "tick", { "text-anchor": "middle" }); });
+    MEASURED.forEach((m, i) => {
+      const cy = top + i * rh + rh / 2 + (small ? 12 : 0);
+      if (small) T(svg, L, cy - 18, m.name, "row-name");
+      else { T(svg, 0, cy - 2, m.name, "row-name"); T(svg, 0, cy + 14, m.sub, "row-sub"); }
+      const xb = x(m.before), xa = x(m.after);
+      const ln = E("line", { x1: xb, x2: xa + 8, y1: cy, y2: cy, stroke: "var(--accent)", "stroke-width": 2, pathLength: 1, class: first && !RM ? "draw-on" : null }, svg);
+      E("rect", { x: xb - 5, y: cy - 5, width: 10, height: 10, rx: 1.5, fill: "var(--ghost)" }, svg);
+      E("circle", { cx: xa, cy, r: 6, fill: "var(--accent)", stroke: "#fff", "stroke-width": 1.5, class: first && !RM ? "pop-in" : null, style: first && !RM ? "animation-delay:900ms" : null }, svg);
+      T(svg, xb, cy - 11, fmtMs(m.before), "lane-tag", { "text-anchor": "middle" });
+      T(svg, xa, cy - 11, fmtMs(m.after), "lane-tag", { "text-anchor": "middle", style: "fill:var(--accent-ink)" });
+      T(svg, small ? xb + 10 : R + 18, small ? cy + 22 : cy + 5, `${Math.round(m.before / m.after)}× faster`, "annot", small ? { "text-anchor": "end", x: R } : {});
+    });
+  }, "The tracked-link join went from 17,609 ms to 294 ms and the dashboard read from 1,092 ms to 91 ms.");
+
+  /* ================= Tables ================= */
+  const t1 = document.getElementById("t1");
+  t1.innerHTML = `<thead><tr><th>Result</th><th>Before</th><th>After</th><th>Change</th><th>How it was measured</th></tr></thead><tbody>` +
+    MEASURED.map((m) => `<tr><td><span class="name">${m.name}</span><span class="sub">${m.sub}</span></td><td class="num">${m.before.toLocaleString("en-US")} ms</td><td class="num">${m.after} ms</td><td class="num good">${Math.round(m.before / m.after)}× faster</td><td class="note">${m.how}</td></tr>`).join("") +
+    `<tr><td><span class="name">Doomed dashboard refresh</span><span class="sub">share of one-second samples it held the shared database</span></td><td class="num">71%</td><td class="num">bounded</td><td class="num good">backoff</td><td class="note">Live system, 237 of 334 samples</td></tr>` +
+    `<tr><td><span class="name">Sales dashboard, every source down</span><span class="sub">still answers, names each failed source</span></td><td class="num"></td><td class="num">15 ms</td><td class="num same">degrades</td><td class="note">Local preview</td></tr>` +
+    `<tr><td><span class="name">Time to work one lead</span><span class="sub">from RFQ to a decision</span></td><td class="num">2–3 days</td><td class="num">a few hours</td><td class="num same">reported</td><td class="note">The sales team’s estimate</td></tr></tbody>`;
+  const BUILT = [
+    ["Capture", "Tag-manager website tracking, tracked outreach links, Apollo and HeyReach webhooks, a scheduled HeyReach sync, call outcomes that can be corrected"],
+    ["Ingest", "Accept-then-queue front door that refuses to hang, per-source API keys, deterministic job IDs, retries with backoff, a watched failure queue"],
+    ["Identity", "Matching on every event, every identifier locked in a global order, capped identifiers, merge history, reversible and manual merges"],
+    ["Cross-database", "A durable journal carrying identity decisions from PostgreSQL to MySQL, idempotent, resumable and exactly reversible"],
+    ["Scoring", "Event kinds, outreach at zero, decay with a floor, diminishing returns, exactly-once scoring, per-site scores, versioned rebuilds"],
+    ["Outreach loop", "HeyReach reply and accept sync, campaign attribution, our-leads-only guard, per-channel suppression, duplicate-safe Zoho CRM writes"],
+    ["Alerts", "Visit grouping, visit numbers and history, stated delivery delay, per-lead ordering, locked hot-lead claims"],
+    ["Guardrails", "Safety switch, promotion gate, human review queue, replayable decisions, readiness, internal-traffic flags"],
+    ["Performance", "Collation fix, write-time qualification with a covering index, three-state refresh cache with backoff, a shared refresh budget"],
+  ];
+  document.getElementById("t2").innerHTML = `<thead><tr><th>Area</th><th>What I built</th></tr></thead><tbody>` +
+    BUILT.map(([a, b]) => `<tr><td class="name">${a}</td><td class="note">${b}</td></tr>`).join("") + `</tbody>`;
+})();
+</script>
+</body>
+</html>
