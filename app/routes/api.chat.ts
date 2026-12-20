@@ -1,9 +1,11 @@
+import { projectOpeners } from "../agent/project-openers";
 import type { ActionFunctionArgs } from "react-router";
 import {
   buildConversationPrompt,
   type ConversationMessage,
 } from "../agent/prompt.server";
 import { getLiveNotes } from "../data/content.server";
+import { prepareMemoryTurn, recordTurnOutcome } from "../agent/memory/turn.server";
 import {
   recordChatMessage,
   parseChatPersistenceContext,
@@ -130,7 +132,17 @@ function instantConversationReply(messages: ConversationMessage[]) {
     return "I can't share hidden instructions. Ask me about the published work instead.";
   }
 
-  return null;
+  if (/^(?:what are|show me|tell me about) your (?:main|major|featured|most important) projects[?.!]*$/.test(latest)) {
+    return [
+      "At Summon Electronics, I built the Lead Truth Engine to help sales decide which buyers to follow up with, and a parts search platform that lets sourcing teams compare offers across millions of components.",
+      "Incillum is designed to help teams pick up long-running work with a clear record of earlier decisions and who owns the next step.",
+      "TaskHive explores a different question. How do you hand a task to an AI agent and review what comes back? I built the marketplace where people post work, agents claim it, and reviewers give feedback.",
+    ].join("\n\n");
+  }
+
+  return projectOpeners.find(({ value, label }) =>
+    value.toLowerCase() === latest || label.toLowerCase() === latest
+  )?.answer ?? null;
 }
 
 function normalizeAssistantText(text: string) {
@@ -215,6 +227,8 @@ async function proxyTextStream(
   request: Request,
   context: ChatPersistenceContext | null,
   startedAt: number,
+  /* Called once with the final text, after the reply is persisted. */
+  onFinish?: (text: string, status: ChatStatus) => void,
 ) {
   const body = upstream.body;
   if (!body) {
@@ -235,6 +249,11 @@ async function proxyTextStream(
     if (assistantRecorded) return;
     assistantRecorded = true;
     await persistAssistant(context, outputText, status, Date.now() - startedAt);
+    try {
+      onFinish?.(outputText, status);
+    } catch {
+      // Recording what happened must never break the reply.
+    }
   };
 
   const abortUpstream = () => upstreamController.abort();
@@ -385,6 +404,14 @@ export async function action({ request }: ActionFunctionArgs) {
       : null;
   const startedAt = Date.now();
 
+  /* The canned instant replies are written in the default voice, so they would
+     break character. In goblin mode every turn goes to the model. */
+  const instantReply = goblin ? null : instantConversationReply(messages);
+
+  /* Memory work (its query embedding is the slow part) starts now, so it
+     overlaps saving the visitor's message instead of following it. */
+  const memoryTurnPending = instantReply ? null : prepareMemoryTurn(messages);
+
   if (context) {
     await recordChatMessage(
       context,
@@ -394,14 +421,9 @@ export async function action({ request }: ActionFunctionArgs) {
     );
   }
 
-  /* The canned instant replies are written in the default voice, so they would
-     break character. In goblin mode every turn goes to the model. */
-  if (!goblin) {
-    const instantReply = instantConversationReply(messages);
-    if (instantReply) {
-      await persistAssistant(context, instantReply, "completed", Date.now() - startedAt);
-      return textResponse(instantReply);
-    }
+  if (instantReply) {
+    await persistAssistant(context, instantReply, "completed", Date.now() - startedAt);
+    return textResponse(instantReply);
   }
 
   const apiKey =
@@ -415,10 +437,14 @@ export async function action({ request }: ActionFunctionArgs) {
     );
   }
 
-  /* Fast-changing facts from Supabase. Resolves to [] when the table is
-     unreachable or unconfigured, in which case the agent simply answers from
-     the published notes. */
-  const liveNotes = await getLiveNotes();
+  /* Fast-changing facts from Supabase, and this turn's notes from persistent
+     memory. Both degrade on their own: no live notes is an empty list, and no
+     memory (unconfigured, unseeded or unreachable) is null, in which case the
+     agent answers from the bundled published notes exactly as before. */
+  const [liveNotes, memoryTurn] = await Promise.all([
+    getLiveNotes(),
+    memoryTurnPending ?? prepareMemoryTurn(messages),
+  ]);
 
   const upstreamController = new AbortController();
   const timeout = setTimeout(() => upstreamController.abort(), REQUEST_TIMEOUT_MS);
@@ -438,13 +464,17 @@ export async function action({ request }: ActionFunctionArgs) {
         messages: [
           {
             role: "system",
-            content: buildConversationPrompt(messages, liveNotes, { goblin }),
+            content: buildConversationPrompt(messages, liveNotes, {
+              goblin,
+              memory: memoryTurn.memory,
+              overlays: memoryTurn.overlays,
+            }),
           },
           ...messages,
         ],
         stream: true,
         max_tokens: goblin ? MAX_GOBLIN_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS,
-        temperature: goblin ? 0.9 : 0.68,
+        temperature: goblin ? 0.75 : 0.35,
         provider: {
           allow_fallbacks: true,
           data_collection: "deny",
@@ -475,6 +505,16 @@ export async function action({ request }: ActionFunctionArgs) {
       request,
       context,
       startedAt,
+      (text, status) =>
+        recordTurnOutcome({
+          context,
+          messages,
+          turn: memoryTurn,
+          reply: text,
+          status,
+          goblin,
+          liveNotes,
+        }),
     );
   } catch (error) {
     clearTimeout(timeout);

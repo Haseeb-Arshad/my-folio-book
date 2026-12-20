@@ -114,9 +114,10 @@ Numbers that may be quoted, with their basis:
   a conversion on both sides, which is not sargable, so the planner abandoned a unique index
   for a full scan and hash join. Normalising the collation let the conversions be removed.
   Measured in production, no date attached.
-- A dashboard read went from 1,092 ms to 91 ms after a check that filtered out none of the
-  rows it examined was moved from read time to write time. Measured in production, no date
-  attached.
+- A dashboard read went from 1,092 ms to 91 ms in production. It searched each stored
+  provider reply to decide whether the activity qualified, excluding none of the rows it
+  examined. Haseeb moved that decision to write time, stored the result, and added a
+  covering index so the dashboard could skip reading the raw replies entirely.
 - A failing background refresh held the shared database in 71% of one-second samples across
   a five-minute window. Measured in production. Backoff now puts a ceiling on what a query
   that cannot complete is allowed to cost; restructuring that query so it is cheap in the
@@ -264,7 +265,7 @@ Technologies explicitly associated with the role:
 
 - The Lead Truth Engine turns activity from the website, Apollo, HeyReach, calls, and RFQs into one scored, auditable timeline per person and the ranked queue sales works from.
 - Its public engineering story is identity resolution, append-only history, source-trust reporting, safety and promotion gates, reversible cross-engine propagation, and a bounded dashboard read path.
-- The detailed case-study section below is the authority. Do not expose its internal table or column names, routes, tuning constants, code, record counts, or operational status.
+- The detailed case-study section is the authority. Do not expose its internal table or column names, routes, tuning constants, code, record counts, or operational status.
 
 ## Project: TaskHive
 
@@ -472,12 +473,12 @@ Hobbies and how he spends time:
   the complexity of LLMs.
 - Working long hours. He puts in long stretches by choice, not because something is on fire.
 - Reading.
-- Chess. Plays on chess.com, handle Haseeb_Arshad (https://www.chess.com/member/Haseeb_Arshad). Peak rating is 1400. His current rating is a live figure and may be supplied separately as a live note; if no current figure is supplied this turn, mention only the peak rating and do not guess at where he stands now.
+- Chess. Plays on chess.com, handle Haseeb_Arshad (https://www.chess.com/member/Haseeb_Arshad). Peak rating is 1400. His current ratings change, so they are supplied separately when known, as a dated entry or a live note; quote a current figure only from that, and if none is supplied this turn, mention only the peak rating and do not guess at where he stands now.
 
 Reading, in more detail:
 
 - Genres: science fiction, history (with a particular interest in the Second World War and the Roman Empire), and popular science, especially books about AI and the scientific ideas behind major inventions.
-- Favourite book: The Rosie Project by Graeme Simsion.
+- Favourite book: The Rosie Project by Graeme Simsion. His reading note describes the humour as funny in a way that sneaks up on you.
 - Other books he has read and can discuss if asked directly: Life 3.0 (Max Tegmark), The Singularity Is Near and The Singularity Is Nearer (Ray Kurzweil), The Beginning of Infinity (David Deutsch), Deep Work (Cal Newport), Steve Jobs (Walter Isaacson), The Kite Runner (Khaled Hosseini). The portfolio's public reading surface is now the Blogs page; do not promise a full book list there.
 - Do not treat this list as exhaustive of everything he has ever read. It is what has been published here, not a claim that these are the only books he has read.
 
@@ -487,7 +488,7 @@ Boundaries that still apply:
 - Do not extend a listed interest into specifics that are not here. Modern
   classical music and "Idea 22" are on record; other artists, albums, eras,
   and venues are not.
-- Chess: only the platform, handle, and peak rating (and current rating, when supplied as a live note) are on record. No specific games, openings, tournaments, or opponents are established.
+- Chess: only the platform, handle, peak rating and, when supplied as a dated entry or a live note, the current ratings are on record. No specific games, openings, tournaments, or opponents are established.
 - Reading: only the genres and the specific books named above are on record. Do not invent an opinion on a book beyond the one-line note already given in these notes, and do not invent additional titles.
 - Do not turn an interest into a personality claim, an origin story, or a philosophy.
 - Nothing about relationships, family, health, faith, politics, finances, daily schedule, or location beyond the work locations already listed is on record.

@@ -1,8 +1,7 @@
-import { useState } from "react";
+import { Bookshelf } from "../components/bookshelf";
 import { useLoaderData } from "react-router";
 import { BlurIn } from "../components/header";
 import { getBooks, getBlogs, getPosts } from "../data/content.server";
-import type { Book } from "../data/books";
 import type { Blog } from "../data/blogs";
 
 export async function loader() {
@@ -39,71 +38,6 @@ function ArrowOut() {
     >
       <path d="M7 17L17 7M17 7H8M17 7v9" />
     </svg>
-  );
-}
-
-function coverUrl(isbn13: string) {
-  return `https://covers.openlibrary.org/b/isbn/${isbn13}-M.jpg`;
-}
-
-/* Use a letter tile when a book has no ISBN or its cover cannot load. */
-function BookCover({ book }: { book: Book }) {
-  const [broken, setBroken] = useState(false);
-
-  if ((!book.isbn13 && !book.cover) || broken) {
-    return (
-      <div className="flex aspect-[2/3] w-full shrink-0 items-center justify-center rounded-md bg-gray-100 text-lg font-medium text-gray-400">
-        {book.title.charAt(0)}
-      </div>
-    );
-  }
-
-  return (
-    <img
-      src={book.cover || coverUrl(book.isbn13!)}
-      alt={`Cover of ${book.title}`}
-      loading="lazy"
-      onError={() => setBroken(true)}
-      className="aspect-[2/3] w-full shrink-0 rounded-md bg-gray-100 object-cover shadow-sm"
-    />
-  );
-}
-
-function BookCard({ book, delay }: { book: Book; delay: number }) {
-  return (
-    <BlurIn delay={delay}>
-      <div className="group flex gap-3.5 rounded-xl p-2 -m-2 transition-colors hover:bg-gray-50/60">
-        <div className="w-[72px] shrink-0">
-          <BookCover book={book} />
-        </div>
-        <div className="min-w-0 flex-1 pt-0.5">
-          <div className="flex items-baseline gap-2">
-            <h3 className="text-[14px] font-medium text-gray-900">
-              {book.title}
-            </h3>
-            {book.favorite && (
-              <span className="shrink-0 text-[10px] font-medium uppercase tracking-wider text-amber-600">
-                Favourite
-              </span>
-            )}
-          </div>
-          <p className="text-[13px] text-gray-500">{book.author}</p>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-gray-600">
-            {book.note}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {book.genres.map((genre) => (
-              <span
-                key={genre}
-                className="rounded-md bg-gray-100 px-2 py-0.5 text-[11px] text-gray-500"
-              >
-                {genre}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-    </BlurIn>
   );
 }
 
@@ -156,15 +90,7 @@ export default function Reading() {
             </h3>
           </BlurIn>
 
-          <div className="grid grid-cols-1 gap-x-8 gap-y-1 sm:grid-cols-2">
-            {books.map((book, i) => (
-              <BookCard
-                key={`${book.title}-${book.author}`}
-                book={book}
-                delay={100 + i * 50}
-              />
-            ))}
-          </div>
+          <Bookshelf books={books} />
         </div>
       )}
 

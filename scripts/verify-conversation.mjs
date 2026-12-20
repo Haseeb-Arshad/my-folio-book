@@ -69,6 +69,34 @@ assert.equal(
   "A short follow-up should retain the recent subject."
 );
 
+const hardest = "What is the hardest engineering problem you've worked through?";
+for (const question of [hardest, "How do you balance reads and writes?", "What was hardest to scale?"]) {
+  const prompt = buildConversationPrompt(message(question));
+  assert.match(prompt, /Summon Electronics parts search/);
+  assert.match(prompt, /share one in-flight supplier fetch/);
+  assert.doesNotMatch(prompt, /## Personal life/);
+}
+const thread = (...questions) => questions.flatMap(message);
+assert.match(buildConversationPrompt(thread(hardest, "How?", "What was the trade-off?")), /older stock figure/);
+assert.doesNotMatch(buildConversationPrompt(thread("Do you play chess?", hardest)), /## Personal life/);
+assert.doesNotMatch(buildConversationPrompt(thread(hardest, "What was hardest about Oriexa?")), /Summon Electronics parts search/);
+assert.match(buildConversationPrompt(message("Which project best shows your systems thinking?")), /different anonymous website IDs/);
+const dashboard = message("How did the Lead Truth Engine dashboard get down to 91 ms?");
+assert.match(buildConversationPrompt(dashboard), /## Case study: Lead Truth Engine/);
+assert.match(buildConversationPrompt(dashboard, [], { memory: { notes: "Earlier snapshot" } }), /covering index/);
+
+assert.doesNotMatch(buildConversationPrompt(message("What was hardest about authentication?")), /Summon Electronics parts search/);
+assert.doesNotMatch(buildConversationPrompt(message("How does your Oriexa agent work?")), /illustrative question a salesperson/);
+assert.match(buildConversationPrompt(message("How does your local agent help sales at Summon?")), /illustrative question a salesperson/);
+assert.match(buildConversationPrompt(thread("Tell me about Lead Truth Engine", "What's your favourite book?")), /sneaks up on you/);
+
+const overview = buildConversationPrompt(message("What are your main projects?"));
+assert.match(overview, /# Projects skill/);
+assert.match(overview, /## Project: Incillum/);
+assert.match(overview, /## Project: TaskHive/);
+assert.match(overview, /## Project: Lead Truth Engine/);
+assert.match(overview, /Leave out query timings/);
+
 const currentPrompt = buildConversationPrompt(message("What are you building right now?"));
 assert.match(currentPrompt, /# Current work skill/);
 assert.match(currentPrompt, /# Bounded autonomy and connections/);

@@ -1,3 +1,4 @@
+import { projectOpeners } from "../agent/project-openers";
 import {
   useEffect,
   useMemo,
@@ -47,7 +48,8 @@ type Message = {
 
 type ChatResponse = { error?: unknown };
 
-const MAX_TURNS = 6;
+// Two complete exchanges plus the new question. Never start with an orphaned reply.
+const MAX_TURNS = 5;
 const STAGGER_STEP = 26;
 const STAGGER_CAP = 260;
 
@@ -97,42 +99,21 @@ export type AgentBoxConfig = {
   inputId: string;
   heading: string;
   welcome: string;
-  /* Goblin is the default, so this is the line most visitors actually see. */
   goblinWelcome: string;
   placeholder: string;
   prompts: AgentPrompt[];
   surface: "home" | "resume";
 };
 
-/* Home page. Nothing is out of scope, so the openers spread across current
-   work, projects, history, and the person. */
+/* Start with the featured projects and the systems behind Summon's work. */
 export const generalAgent: AgentBoxConfig = {
   inputId: "ask-general",
   heading: "Ask my agent anything :)",
-  welcome:
-    "Ask me anything. The work, the projects, or the person behind them. I'll say so plainly when something isn't on record.",
-  goblinWelcome:
-    "You have landed in the wordy mode, which is switched on by default because nobody stopped me. Ask about the work, the projects, or the man behind them. I will not invent a single thing, however much better the story would be. :)",
-  placeholder: "Ask me anything...",
+  welcome: "Ask me about the projects I've built, who uses them, or the decisions I made along the way.",
+  goblinWelcome: "Same projects, a little more commentary. Where should we start?",
+  placeholder: "Ask about my projects or experience...",
   surface: "home",
-  prompts: [
-    {
-      label: "Which bit fought back?",
-      value: "What is the hardest engineering problem you've worked through?",
-    },
-    {
-      label: "Where's the clever bit?",
-      value: "Which project best shows your systems thinking, and why?",
-    },
-    {
-      label: "What must stay human?",
-      value: "What do you refuse to automate?",
-    },
-    {
-      label: "What happens off the clock?",
-      value: "What do you do when you're not working?",
-    },
-  ],
+  prompts: projectOpeners,
 };
 
 /* Foot of the résumé. Keep the same lively entry points as the home agent,
@@ -148,26 +129,27 @@ export const cvAgent: AgentBoxConfig = {
   surface: "resume",
   prompts: [
     {
-      label: "Which bit fought back?",
-      value: "What is the hardest engineering problem you've worked through?",
+      label: "How's the agent architected?",
+      value:
+        "How did you design the agentic AI system running on the local Qwen model?",
     },
     {
-      label: "Where's the clever bit?",
-      value: "Which project best shows your systems thinking, and why?",
+      label: "Why split into microservices?",
+      value:
+        "Why did you move from tightly coupled flows to independently deployable microservices?",
     },
     {
-      label: "What must stay human?",
-      value: "What do you refuse to automate?",
+      label: "How's the auth service secured?",
+      value:
+        "How did you architect the authentication service with RS256/JWKS and OAuth 2.0?",
     },
     {
-      label: "What happens off the clock?",
-      value: "What do you do when you're not working?",
+      label: "What's behind the RAG pipeline?",
+      value:
+        "How did you build the RAG pipeline and tool orchestration at REMAP AI?",
     },
   ],
 };
-
-/* Goblin is on unless the visitor turns it off. */
-const GOBLIN_BY_DEFAULT = true;
 
 function welcomeMessageFor(text: string): Message {
   return {
@@ -355,12 +337,13 @@ export default function AgentBox({
   const { inputId, heading, welcome, goblinWelcome, placeholder, prompts } =
     config;
 
+  const defaultGoblin = config.surface === "resume";
   const [open, setOpen] = useState(false);
-  const [goblin, setGoblin] = useState(GOBLIN_BY_DEFAULT);
+  const [goblin, setGoblin] = useState(defaultGoblin);
   const [conversationKey, setConversationKey] = useState(0);
   const [conversationId, setConversationId] = useState(createAnalyticsId);
   const [messages, setMessages] = useState<Message[]>(() => [
-    welcomeMessageFor(GOBLIN_BY_DEFAULT ? goblinWelcome : welcome),
+    welcomeMessageFor(defaultGoblin ? goblinWelcome : welcome),
   ]);
   /* While a reply is still arriving its action chips would flicker in and out
      as entity names appear, so they wait for the stream to finish. */
@@ -442,7 +425,7 @@ export default function AgentBox({
             surface: config.surface,
             mode: goblin ? "goblin" : "plain",
           },
-          messages: conversation.slice(-MAX_TURNS).map(({ role, text }) => ({
+          messages: conversation.filter(({ id }) => id !== "welcome").slice(-MAX_TURNS).map(({ role, text }) => ({
             role,
             content: text,
           })),
@@ -595,9 +578,9 @@ export default function AgentBox({
     requestController.current?.abort();
     requestController.current = null;
     setMessages([
-      welcomeMessageFor(GOBLIN_BY_DEFAULT ? goblinWelcome : welcome),
+      welcomeMessageFor(defaultGoblin ? goblinWelcome : welcome),
     ]);
-    setGoblin(GOBLIN_BY_DEFAULT);
+    setGoblin(defaultGoblin);
     setConversationId(createAnalyticsId());
     setStreamingId(null);
     setInput("");
@@ -672,24 +655,26 @@ export default function AgentBox({
             key={conversationKey}
             className="agent-conversation-frame overflow-hidden"
           >
-            <div
-              ref={feedRef}
-              aria-live="polite"
-              aria-label="Conversation"
-              className="flex max-h-[min(52vh,440px)] flex-col gap-5 overflow-y-auto border-b border-gray-100 px-4 py-5 sm:px-5"
-            >
-              {messages.map((message) => (
-                <Bubble
-                  key={message.id}
-                  message={message}
-                  projectLinks={projectLinks}
-                  showActions={
-                    message.role === "assistant" && message.id !== streamingId
-                  }
-                />
-              ))}
-              {isThinking && <ThinkingBubble />}
-            </div>
+            {open && (
+              <div
+                ref={feedRef}
+                aria-live="polite"
+                aria-label="Conversation"
+                className="flex max-h-[min(52vh,440px)] flex-col gap-5 overflow-y-auto border-b border-gray-100 px-4 py-5 sm:px-5"
+              >
+                {messages.map((message) => (
+                  <Bubble
+                    key={message.id}
+                    message={message}
+                    projectLinks={projectLinks}
+                    showActions={
+                      message.role === "assistant" && message.id !== streamingId
+                    }
+                  />
+                ))}
+                {isThinking && <ThinkingBubble />}
+              </div>
+            )}
           </div>
         </div>
 

@@ -5,7 +5,7 @@
 
    Covers load from Open Library's public covers CDN by ISBN-13,
    so no image asset lives in this repo. isbn13 is optional: a
-   missing one falls back to a plain letter tile in the UI.
+   missing one falls back to a title and author on the jacket.
    ─────────────────────────────────────────────────────────── */
 
 export type Book = {
